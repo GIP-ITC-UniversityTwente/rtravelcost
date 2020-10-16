@@ -18,6 +18,7 @@
 library(raster)
 library(rtravelcost)
 
+#Robert - I think we can remove the following two lines
 memory.limit(999999999999)
 memory.size(999999999999)
 

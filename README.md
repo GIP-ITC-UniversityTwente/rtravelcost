@@ -60,30 +60,29 @@ text(result$layer.1)
 ```
 
 #### Usage - Explanation
-\arguments{
-\item{x}{character. The path to the friction raster}
+## Arguments
+`x` : character. The path to the friction raster
 
-\item{y}{character. The path to the targets raster/vector data. Accepts points, linestring, polygons in vector or raster format. \code{Must be in the same reference and resolution as the friction raster}}
+`y` : character. The path to the targets raster/vector data. Accepts points, linestring, polygons in vector or raster format. Must be in the same reference and resolution as the friction raster
 
-\item{directions}{numeric. Specifies the number of neighbors for each cell. Cells can have 4, 8, 16, 20, 24, 32 neighbors. The default option is 8.}
+`directions` : numeric. Specifies the number of neighbors for each cell. Cells can have 4, 8, 16, 20, 24, 32 neighbors. The default option is 8.
 
-\item{...}{Additional arguments:
+## Additional arguments:
 
-\code{nblocks}{numeric. Set this option to enable parallel computation. Blocksize is the number of partitions of the raster in the x and y direction.}
+`nblocks` : numeric. Set this option to enable parallel computation. Blocksize is the number of partitions of the raster in the x and y direction.
 
-\code{rollX}{Logical. Set this option to \code{TRUE} to wrap the grid in the E-W direction if your friction raster is using a spherical reference system.}
+`rollX` : Logical. Set this option to TRUE to wrap the grid in the E-W direction if your friction raster is using a spherical reference system.
 
-\code{rollY}{Logical. Set this option to \code{TRUE} to wrap the grid in the N-E direction if your friction raster is using a spherical reference system.}
+`rollY` : Logical. Set this option to TRUE to wrap the grid in the N-E direction if your friction raster is using a spherical reference system.
 
-\code{outputpath1}{character. Points to the path of the output accumulative costs raster. If this output path is not specified, the output raster will be written to the disk with a default name of \code{access_min.tf}}
+`outputpath1` : character. Points to the path of the output accumulative costs raster. If this output path is not specified, the output raster will be written to the disk with a default name of codeaccess_min.tf
 
-\code{outputpath2}{character. Points to the path of the output catchments raster.  If this output path is not specified, the output raster will be written to the disk with a default name of \code{access_zones.tf}}
+`outputpath2` : character. Points to the path of the output catchments raster.  If this output path is not specified, the output raster will be written to the disk with a default name of access_zones.tf
 
-\code{field}{character. If \code{y} is a vector, specify the attribute with unique identifier for the targets}
+`field` : character. If y is a vector, specify the attribute with unique identifier for the targets.
 
-\code{format}{character. Choose this to indicate the format for the output rasters. Default is GTiff}
-}
-}
+`format` character. Choose this to indicate the format for the output rasters. Default is GTiff.
+
 
 #### Output
 The output is a RasterStack and two raster files. One file is the output for the minimum travel cost and the other is the catchment raster for every source. The value of the catchment corresponds to the identifier of the source.

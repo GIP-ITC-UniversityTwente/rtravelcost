@@ -1,4 +1,4 @@
-# TravelCost Package V.0.01
+# TravelCost Package
 
 ## Introduction
 
@@ -89,4 +89,11 @@ text(result$layer.1)
 The output is a RasterStack and two raster files. One file is the output for the minimum travel cost and the other is the catchment raster for every source. The value of the catchment corresponds to the identifier of the source.
 
 ### Research
+
+## Support Development
+
+1. On Windows, you need to first install recent version of [Rtools](https://cran.r-project.org/bin/windows/Rtools/) to get a C++ compiler that R can use.
+1. Clone the project repository using ` git clone git@github.com:GIP-ITC-UniversityTwente/rtravelcost.git ` 
+1. Start your RStudio software.
+1. To build a new package, go to the top menu and select `Build -> Build Binary Package`
 

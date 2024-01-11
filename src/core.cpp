@@ -69,8 +69,6 @@ float vincenty_distance(float lon1, float lat1, float lon2, float lat2)
   float cos_alpha_sq, cos_2sigma_m;
   float cos_sigma, sin_sigma;
 
-  int MAX_ITERATIONS = 1000;
-  int CONVERGENCE_THRESHOLD = 1e-12;
   float f16 = f / 16.0;
   while (true) {
     float sin_lambda = sin(lambda);
@@ -203,7 +201,7 @@ States accost(std::vector<float>& data, vector<Point>& points, Options& opts) {
   // Create heaps
   std::vector<Heap> heaps(nblocks);
 
-  for (int i = 0; i < points.size(); i++) {
+  for (size_t i = 0; i < points.size(); i++) {
     int row = points[i].y, col = points[i].x;
     int index = row * opts.ncols + col;
     states.costs[index] = 0;
@@ -254,14 +252,15 @@ States accost(std::vector<float>& data, vector<Point>& points, Options& opts) {
   states.dist.resize(opts.nrows, std::vector<float>(opts.directions));
 
   if (opts.isLatLon) {
-    double rdx = opts.xres * M_PI / 360;
-    double rdy = opts.yres * M_PI / 360;
+    // double rdx = opts.xres * M_PI / 360;
+    // double rdy = opts.yres * M_PI / 360;
     float y = opts.ymax + opts.yres / 2;
     float lon1 = 0.5 * opts.xres + opts.xmin;
     for (int i = 0; i < opts.nrows; i++) {
       for (int j = 0; j < opts.directions; j++) {
         Move& m = states.moves[j];
-        float drx = m.x * opts.xres, dry = m.y * opts.yres;
+        float drx = m.x * opts.xres;
+        // float dry = m.y * opts.yres
         float lon2 = lon1 + drx;
         states.dist[i][j] = vincenty_distance(lon1, y, lon2, y + double(m.y) * opts.yres);
       }
@@ -269,7 +268,7 @@ States accost(std::vector<float>& data, vector<Point>& points, Options& opts) {
     }
   }
   else {
-    for (size_t i = 0; i < opts.nrows; i++) {
+    for (int i = 0; i < opts.nrows; i++) {
       for (int j = 0; j < opts.directions; j++) {
         Move& m = states.moves[j];
         states.dist[i][j] = (sqrt(pow((m.x) * opts.xres, 2) + pow((m.y) * opts.yres, 2)));
@@ -359,7 +358,7 @@ void writeRaster(GDALDataset* poDataset, GDALDataset* srcDataset, options opts)
 {
   const int ncols = poDataset->GetRasterXSize();
   const int nrows = poDataset->GetRasterYSize();
-  const int nbands = poDataset->GetRasterCount();
+  // const int nbands = poDataset->GetRasterCount();
 
   OGRSpatialReference osr(poDataset->GetProjectionRef());
   bool isLatLon = osr.IsGeographic();
@@ -405,7 +404,7 @@ void writeRaster(GDALDataset* poDataset, GDALDataset* srcDataset, options opts)
   float* pntsScanline = (float*)CPLMalloc(sizeof(float) * ncols );
 
   int count = 1;
-  for (size_t i = 0; i < nrows; i++) {
+  for (int i = 0; i < nrows; i++) {
     srcBand->RasterIO(GF_Read, 0, i, ncols, 1, pntsScanline, ncols, 1, GDT_Float32, 0, 0);
     for (int j = 0; j < ncols; j++) {
       if (pntsScanline[j] != nodataval) {
@@ -470,7 +469,7 @@ void writeRaster(GDALDataset* poDataset, GDALDataset* srcDataset, options opts)
   float* rowBuff1 = (float*)CPLMalloc(sizeof(float) * ncols);
   int* rowBuff2 = (int*)CPLMalloc(sizeof(int) * ncols);
 
-  for (size_t i = 0; i < nrows; i++) {
+  for (int i = 0; i < nrows; i++) {
     for (int j = 0; j < ncols; j++) {
       int index = i * ncols + j;
       rowBuff1[j] = states.costs[index] == -1 ? -9999.0 : states.costs[index];

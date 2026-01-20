@@ -2260,15 +2260,15 @@ RVER_MAJOR=`echo ${RVER} | cut  -f1 -d"."`
 RVER_MINOR=`echo ${RVER} | cut  -f2 -d"."`
 RVER_PATCH=`echo ${RVER} | cut  -f3 -d"."`
 
-if test $RVER_MAJOR = "development"; then
+#if test [$RVER_MAJOR = "development"]; then
     CXX=`"${RBIN}" CMD config CXX`
-else
-    if test $RVER_MAJOR -lt 3 -o $RVER_MAJOR -eq 3 -a $RVER_MINOR -lt 3; then
-        as_fn_error $? "terra is not compatible with R versions before 3.3.0" "$LINENO" 5
-    else
-        CXX=`"${RBIN}" CMD config CXX`
-    fi
-fi
+#else
+#    if test [$RVER_MAJOR -lt 3] -o [$RVER_MAJOR -eq 3 -a $RVER_MINOR -lt 3]; then
+#        AC_MSG_ERROR([terra is not compatible with R versions before 3.3.0])
+#    else
+#        CXX=`"${RBIN}" CMD config CXX`
+#    fi
+#fi
 
 # pick all flags for testing from R
 : ${CC=`"${RBIN}" CMD config CC`}
@@ -2284,6 +2284,11 @@ printf "%s\n" "$as_me: CC: ${CC}" >&6;}
 printf "%s\n" "$as_me: CXX: ${CXX}" >&6;}
 
 # AC_MSG_NOTICE([${PACKAGE_NAME}: ${PACKAGE_VERSION}])
+
+GENERIC_INSTALL_MESSAGE="
+*** Installing this package from source requires the prior
+*** installation of external software, see for details
+*** https://rspatial.github.io/terra/"
 
 #GDAL
 GDAL_CONFIG="gdal-config"
@@ -2353,9 +2358,7 @@ fi
 
 
   if test "$GDAL_CONFIG" = "no" ; then
-    { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: no" >&5
-printf "%s\n" "no" >&6; }
-    as_fn_error $? "gdal-config not found or not executable." "$LINENO" 5
+    as_fn_error $? "gdal-config not found or not executable. ${GENERIC_INSTALL_MESSAGE}" "$LINENO" 5
   fi
 else
   { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking gdal-config exists" >&5
@@ -2364,9 +2367,7 @@ printf %s "checking gdal-config exists... " >&6; }
     { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: yes" >&5
 printf "%s\n" "yes" >&6; }
   else
-    { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: no" >&5
-printf "%s\n" "no" >&6; }
-    as_fn_error $? "gdal-config not found - configure argument error." "$LINENO" 5
+    as_fn_error $? "gdal-config not found - configure argument error. ${GENERIC_INSTALL_MESSAGE}" "$LINENO" 5
   fi
   { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking gdal-config executable" >&5
 printf %s "checking gdal-config executable... " >&6; }
@@ -2374,9 +2375,7 @@ printf %s "checking gdal-config executable... " >&6; }
     { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: yes" >&5
 printf "%s\n" "yes" >&6; }
   else
-    { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: no" >&5
-printf "%s\n" "no" >&6; }
-    as_fn_error $? "gdal-config not executable." "$LINENO" 5
+    as_fn_error $? "gdal-config not executable. ${GENERIC_INSTALL_MESSAGE}" "$LINENO" 5
   fi
 fi
 
@@ -2392,20 +2391,7 @@ then
 	{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: yes" >&5
 printf "%s\n" "yes" >&6; }
 else
-	{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: no" >&5
-printf "%s\n" "no" >&6; }
-	echo "Error: gdal-config not found"
-	echo "The gdal-config script distributed with GDAL could not be found."
-	echo "If you have not installed the GDAL libraries, you can"
-	echo "download the source from  http://www.gdal.org/"
-	echo "If you have installed the GDAL libraries, then make sure that"
-	echo "gdal-config is in your path. Try typing gdal-config at a"
-	echo "shell prompt and see if it runs. If not, use:"
-	echo " --configure-args='--with-gdal-config=/usr/local/bin/gdal-config'"
-	echo "with appropriate values for your installation."
-	echo ""
-
-	exit 1
+	as_fn_error $? "gdal-config not found. ${GENERIC_INSTALL_MESSAGE}" "$LINENO" 5
 fi
 
 { printf "%s\n" "$as_me:${as_lineno-$LINENO}: GDAL: ${GDAL_VERSION}" >&5
@@ -2425,7 +2411,8 @@ else
 printf "%s\n" "yes" >&6; }
 fi
 
-if test ${GDAL_MAJ_VER} -eq 3 -a ${GDAL_MIN_VER} -eq 6 -a ${GDAL_PATCH_VER} -eq 0 ; then
+#if test [${GDAL_MAJ_VER} -eq 3] -a [${GDAL_MIN_VER} -eq 6] -a [${GDAL_PATCH_VER} -eq 0] ; then
+if test "${GDAL_VERSION}" = "3.6.0" ; then
   as_fn_error $? "GDAL version 3.6.0 has been withdrawn, please update GDAL" "$LINENO" 5
 fi
 
@@ -3483,7 +3470,7 @@ fi
 
 done
 if test "${gdalok}" = no; then
-   as_fn_error $? "gdal.h not found in given locations." "$LINENO" 5
+   as_fn_error $? "gdal.h not found in given locations.. ${GENERIC_INSTALL_MESSAGE}" "$LINENO" 5
 fi
 
 NEED_DEPS=no
@@ -3536,7 +3523,7 @@ if test "${gdalok}" = no; then
    cat errors.txt
    { printf "%s\n" "$as_me:${as_lineno-$LINENO}: Install failure: compilation and/or linkage problems." >&5
 printf "%s\n" "$as_me: Install failure: compilation and/or linkage problems." >&6;}
-   as_fn_error $? "GDALAllRegister not found in libgdal." "$LINENO" 5
+   as_fn_error $? "GDALAllRegister not found in libgdal. ${GENERIC_INSTALL_MESSAGE}" "$LINENO" 5
 fi
 
 rm -f gdal_test errors.txt gdal_test.cpp
@@ -3564,7 +3551,7 @@ else
   { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: no" >&5
 printf "%s\n" "no" >&6; }
   if test "${GDAL_GE_250}" = "no" ; then
-    as_fn_error $? "pcs.csv not found in GDAL data directory." "$LINENO" 5
+    as_fn_error $? "pcs.csv not found in GDAL data directory. ${GENERIC_INSTALL_MESSAGE}" "$LINENO" 5
   fi
 fi
 
@@ -3657,7 +3644,7 @@ if test "${gdal_has_proj}" = no; then
    cat errors.txt
    { printf "%s\n" "$as_me:${as_lineno-$LINENO}: Install failure: compilation and/or linkage problems." >&5
 printf "%s\n" "$as_me: Install failure: compilation and/or linkage problems." >&6;}
-   as_fn_error $? "cannot link projection code" "$LINENO" 5
+   as_fn_error $? "cannot link projection code. ${GENERIC_INSTALL_MESSAGE}" "$LINENO" 5
 fi
 
 { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking GDAL: checking whether PROJ is available for running:" >&5
@@ -3677,7 +3664,7 @@ gdal_has_proj=yes
 printf "%s\n" "yes" >&6; }
 fi
 if test "${gdal_has_proj}" = no; then
-   as_fn_error $? "OGRCoordinateTransformation() does not return a coord.trans: PROJ not available?" "$LINENO" 5
+   as_fn_error $? "OGRCoordinateTransformation() does not return a coord.trans: PROJ not available? ${GENERIC_INSTALL_MESSAGE}" "$LINENO" 5
 fi
 fi
 rm -fr errors.txt gdal_proj.cpp gdal_proj
@@ -4120,9 +4107,6 @@ fi # PROJH = no
 
 fi # proj >= 6
 
-
-
-
 #
 # GEOS:
 #
@@ -4195,7 +4179,7 @@ fi
   if test "$GEOS_CONFIG" = "no" ; then
     { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: no" >&5
 printf "%s\n" "no" >&6; }
-    as_fn_error $? "geos-config not found or not executable." "$LINENO" 5
+    as_fn_error $? "geos-config not found or not executable. ${GENERIC_INSTALL_MESSAGE}" "$LINENO" 5
   fi
 else
   { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking geos-config exists" >&5
@@ -4206,7 +4190,7 @@ printf "%s\n" "yes" >&6; }
   else
     { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: no" >&5
 printf "%s\n" "no" >&6; }
-    as_fn_error $? "geos-config not found - configure argument error." "$LINENO" 5
+    as_fn_error $? "geos-config not found - configure argument error. ${GENERIC_INSTALL_MESSAGE}" "$LINENO" 5
   fi
   { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking geos-config executable" >&5
 printf %s "checking geos-config executable... " >&6; }
@@ -4216,7 +4200,7 @@ printf "%s\n" "yes" >&6; }
   else
     { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: no" >&5
 printf "%s\n" "no" >&6; }
-    as_fn_error $? "geos-config not executable." "$LINENO" 5
+    as_fn_error $? "geos-config not executable. ${GENERIC_INSTALL_MESSAGE}" "$LINENO" 5
   fi
 fi
 

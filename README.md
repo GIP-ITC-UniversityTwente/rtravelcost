@@ -1,5 +1,7 @@
 # TravelCost Package
 
+R package that computes travel cost for each pixel in a friction surface to a target point
+
 ## Introduction
 
 ## Description

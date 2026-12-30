@@ -1,6 +1,6 @@
 Package: rtravelcost
 Type: Package
-Title: Travel cost
+Title: Accumulated Travel Cost and Catchments over Friction Rasters
 Version: 0.1.2
 Date: 2026-01-20
 Depends: R (>= 3.5.0)
@@ -13,13 +13,18 @@ Authors@R: c(
      person("Serkan", "Girgin", role = "aut", email="s.girgin@utwente.nl"),
      person("Andy", "Nelson", role = "aut", email = "a.nelson@utwente.nl"),
      person("Rolf", "Deby", role = "aut", email = "r.a.deby@utwente.nl"))
-Author: Robert Ohuru [aut, cre]
-Maintainer: Robert Ohuru <r.o.ohuru@utwente.nl>
-Description: Accumulative travel cost calculator
+Description: Computes, for every cell of a friction raster, the lowest accumulated
+    cost of travel to a set of targets, and the target each cell is allocated to (its
+    catchment). Uses a multi-source Dijkstra search over 4 to 32 neighbours per cell,
+    optionally split into tiles computed in parallel. Step lengths are geodesic on
+    longitude/latitude rasters, and global grids can wrap east-west and across the
+    poles. Works on 'raster' objects in memory, or on files in any raster or vector
+    format that 'GDAL' reads.
+URL: https://github.com/GIP-ITC-UniversityTwente/rtravelcost
+BugReports: https://github.com/GIP-ITC-UniversityTwente/rtravelcost/issues
 Language: en-US
 License: GPL (>= 3)
 Encoding: UTF-8
-LazyLoad: yes
 Config/testthat/edition: 3
 Roxygen: list(markdown = TRUE)
 Config/roxygen2/version: 8.1.2

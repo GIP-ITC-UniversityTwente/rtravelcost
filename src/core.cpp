@@ -126,23 +126,23 @@ void calcCost(size_t xoff, size_t yoff, size_t width, size_t height, std::vector
 
     for (int i = 0; i < opts.directions; i++) {
       Move& m = states.moves[i];
-      size_t x = cell.x + m.x, y = cell.y + m.y;
+      // Neighbour coordinates can be negative before wrapping: use a signed type.
+      const long long ncols = (long long)opts.ncols, nrows = (long long)opts.nrows;
+      long long nx = (long long)cell.x + m.x, ny = (long long)cell.y + m.y;
 
-      if (y < 0 && opts.rollY) {
-        y = -y - 1;
-        x = (x + opts.ncols / 2) % opts.ncols;
+      if (opts.rollY && (ny < 0 || ny >= nrows)) {
+        // Cross the pole: reflect the row and shift half way around the globe.
+        ny = ny < 0 ? -ny - 1 : 2 * nrows - ny - 1;
+        nx = ((nx + ncols / 2) % ncols + ncols) % ncols;
       }
-      if (y >= ym && opts.rollY) {
-        y = opts.nrows + (opts.nrows - y - 1);
-        x = (x + opts.ncols / 2) % opts.ncols;
-      }
-      if ((x < 0 || x >= xm) && opts.rollX) {
-        x = (x + opts.ncols) % opts.ncols;
+      if (opts.rollX && (nx < 0 || nx >= ncols)) {
+        nx = (nx % ncols + ncols) % ncols;
       }
 
-      if (x < xoff || x >= xm || y < yoff || y >= ym) {
+      if (nx < (long long)xoff || nx >= (long long)xm || ny < (long long)yoff || ny >= (long long)ym) {
         continue;
       }
+      size_t x = (size_t)nx, y = (size_t)ny;
       size_t index = y * opts.ncols + x;
 
       float neighborcost = states.costs[index];

@@ -87,7 +87,7 @@ NumericMatrix doAccost(
 
   for (size_t i = 0; i < size; i++) {
     float cost = states.costs[i];
-    if (cost == -1) {
+    if (cost < 0) {  // -1 nodata, -2 unreachable
       res(0, i) = NA_REAL;
       res(1, i) = NA_REAL;
     }else{

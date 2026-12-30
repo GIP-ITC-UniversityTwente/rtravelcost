@@ -371,9 +371,11 @@ void writeRaster(GDALDataset* poDataset, GDALDataset* srcDataset, options opts)
     yres = adfGeoTransform[5];
   }
 
+  // Friction: map the band's own nodata (if it has one) and NaN to -9999, the value accost treats as a barrier
   GDALRasterBand* poBand;
   poBand = poDataset->GetRasterBand(1);
-  nodataval = poBand->GetNoDataValue();
+  int frictionHasNoData = FALSE;
+  const float frictionNoData = (float)poBand->GetNoDataValue(&frictionHasNoData);
 
   vector<float> indata(nrows * ncols);
 
@@ -382,20 +384,24 @@ void writeRaster(GDALDataset* poDataset, GDALDataset* srcDataset, options opts)
   for (size_t i = 0; i < nrows; i++) {
     poBand->RasterIO(GF_Read, 0, i, ncols, 1, pafScanline, ncols, 1, GDT_Float32, 0, 0);
     for (size_t j = 0; j < ncols; j++) {
-      if (pafScanline[j] == nodataval) {
-        indata[i * ncols + j] = -9999.0;
+      const float v = pafScanline[j];
+      if (std::isnan(v) || (frictionHasNoData && v == frictionNoData)) {
+        indata[i * ncols + j] = nodataval;
       }
       else {
-        indata[i * ncols + j] = pafScanline[j];
+        indata[i * ncols + j] = v;
       }
 
     }
   }
   CPLFree(pafScanline);
 
+  // Targets: every cell that is not the target band's nodata (and not NaN) is a target.
+  // The target nodata is only used here; it must not be passed to accost, which expects -9999.
   GDALRasterBand* srcBand;
   srcBand = srcDataset->GetRasterBand(1);
-  nodataval = srcBand->GetNoDataValue();
+  int targetHasNoData = FALSE;
+  const float targetNoData = (float)srcBand->GetNoDataValue(&targetHasNoData);
 
   vector<Point> points;
   float* pntsScanline = (float*)CPLMalloc(sizeof(float) * ncols );
@@ -404,7 +410,8 @@ void writeRaster(GDALDataset* poDataset, GDALDataset* srcDataset, options opts)
   for (size_t i = 0; i < nrows; i++) {
     srcBand->RasterIO(GF_Read, 0, i, ncols, 1, pntsScanline, ncols, 1, GDT_Float32, 0, 0);
     for (size_t j = 0; j < ncols; j++) {
-      if (pntsScanline[j] != nodataval) {
+      const float v = pntsScanline[j];
+      if (!std::isnan(v) && !(targetHasNoData && v == targetNoData)) {
         points.push_back(Point(int(pntsScanline[j]), j, i));
         points.resize(count);
         count++;
@@ -477,8 +484,10 @@ void writeRaster(GDALDataset* poDataset, GDALDataset* srcDataset, options opts)
   for (size_t i = 0; i < nrows; i++) {
     for (size_t j = 0; j < ncols; j++) {
       size_t index = i * ncols + j;
-      rowBuff1[j] = states.costs[index] == -1 ? -9999.0 : states.costs[index];
-      rowBuff2[j] = states.costs[index] == -1 ? -9999 : states.sources[index];
+      // Negative costs are sentinels (-1 nodata, -2 unreachable): both are written as nodata
+      bool missing = states.costs[index] < 0;
+      rowBuff1[j] = missing ? -9999.0 : states.costs[index];
+      rowBuff2[j] = missing ? -9999 : states.sources[index];
     }
     dstBand1->RasterIO(GF_Write, 0, i, ncols, 1, rowBuff1, ncols, 1, GDT_Float32, 0, 0);
     dstBand2->RasterIO(GF_Write, 0, i, ncols, 1, rowBuff2, ncols, 1, GDT_Int32, 0, 0);

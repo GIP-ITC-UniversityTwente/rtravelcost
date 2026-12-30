@@ -6,6 +6,7 @@ Date: 2026-01-20
 Depends: R (>= 3.5.0), methods
 LinkingTo: Rcpp
 Imports: Rcpp (>= 1.0-10)
+Suggests: testthat (>= 3.0.0), withr
 SystemRequirements: C++17, GDAL (>= 2.2.3), GEOS (>= 3.4.0), PROJ (>= 4.9.3), sqlite3
 Authors@R: c(
      person("Robert", "Ohuru", role = c("aut", "cre"), email = "r.o.ohuru@utwente.nl"),
@@ -19,3 +20,4 @@ Language: en-US
 License: GPL (>= 3)
 Encoding: UTF-8
 LazyLoad: yes
+Config/testthat/edition: 3

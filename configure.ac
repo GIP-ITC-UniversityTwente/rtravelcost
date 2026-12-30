@@ -1,7 +1,7 @@
 dnl Process this file with autoconf to produce a configure script.
 dnl GDAL stuff largely copied from rgdal, (c) Roger Bivand
 AC_INIT
-AC_CONFIG_SRCDIR([src/read_ogr.cpp])
+AC_CONFIG_SRCDIR([src/core.cpp])
 
 : ${R_HOME=`R RHOME`}
 if test -z "${R_HOME}"; then
@@ -23,7 +23,7 @@ RVER_PATCH=`echo ${RVER} | cut  -f3 -d"."`
     CXX=`"${RBIN}" CMD config CXX`
 #else
 #    if test [$RVER_MAJOR -lt 3] -o [$RVER_MAJOR -eq 3 -a $RVER_MINOR -lt 3]; then
-#        AC_MSG_ERROR([terra is not compatible with R versions before 3.3.0])
+#        AC_MSG_ERROR([rtravelcost is not compatible with R versions before 3.3.0])
 #    else
 #        CXX=`"${RBIN}" CMD config CXX`
 #    fi
@@ -45,7 +45,7 @@ AC_MSG_NOTICE([CXX: ${CXX}])
 GENERIC_INSTALL_MESSAGE="
 *** Installing this package from source requires the prior 
 *** installation of external software, see for details 
-*** https://rspatial.github.io/terra/"
+*** https://github.com/GIP-ITC-UniversityTwente/rtravelcost"
 
 #GDAL
 GDAL_CONFIG="gdal-config"
@@ -102,7 +102,7 @@ GDAL_MIN_VER=`echo $GDAL_VERSION | cut -d "." -f2`
 GDAL_PATCH_VER=`echo $GDAL_VERSION | cut -d "." -f3`
 if test ${GDAL_MAJ_VER} -lt 2 ; then
   AC_MSG_RESULT(no)
-  AC_MSG_ERROR([terra is not compatible with GDAL versions below 2.0.1])
+  AC_MSG_ERROR([rtravelcost is not compatible with GDAL versions below 2.0.1])
 else
    AC_MSG_RESULT(yes)
 fi

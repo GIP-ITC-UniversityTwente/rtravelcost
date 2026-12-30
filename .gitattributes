@@ -1,0 +1,5 @@
+# Unix build scripts must keep LF line endings
+configure text eol=lf
+cleanup text eol=lf
+configure.ac text eol=lf
+src/Makevars.in text eol=lf

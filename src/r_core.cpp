@@ -1,5 +1,6 @@
 #include "core.h"
 #include <memory>
+#include <ogrsf_frmts.h>
 
 using namespace Rcpp;
 using namespace std;
@@ -128,6 +129,34 @@ void do_Accosts(
       Rcpp::stop("Invalid format or path for the target dataset: %s%s", sourceLayer, gdalErrorDetail());
     }
 
+    // Only the first layer is rasterized. Its target ids come from `field`, which must be numeric.
+    OGRLayer* layer = layerDs->GetLayer(0);
+    if (layer == NULL) {
+      Rcpp::stop("The target dataset has no vector layer: %s", sourceLayer);
+    }
+    OGRFeatureDefn* layerDefn = layer->GetLayerDefn();
+    std::string numericFields;
+    for (int k = 0; k < layerDefn->GetFieldCount(); k++) {
+      OGRFieldType type = layerDefn->GetFieldDefn(k)->GetType();
+      if (type == OFTInteger || type == OFTInteger64 || type == OFTReal) {
+        numericFields += (numericFields.empty() ? "" : ", ") + std::string(layerDefn->GetFieldDefn(k)->GetNameRef());
+      }
+    }
+    if (numericFields.empty()) numericFields = "none";
+    if (field.empty()) {
+      Rcpp::stop("`field` is required for vector targets: name the attribute that holds the target ids. "
+                 "Numeric fields in layer '%s': %s.", layer->GetName(), numericFields);
+    }
+    const int fieldIndex = layerDefn->GetFieldIndex(field.c_str());
+    if (fieldIndex < 0) {
+      Rcpp::stop("Field '%s' not found in layer '%s'. Numeric fields: %s.", field, layer->GetName(), numericFields);
+    }
+    const OGRFieldType fieldType = layerDefn->GetFieldDefn(fieldIndex)->GetType();
+    if (fieldType != OFTInteger && fieldType != OFTInteger64 && fieldType != OFTReal) {
+      Rcpp::stop("Field '%s' must be numeric to hold target ids. Numeric fields in layer '%s': %s.",
+                 field, layer->GetName(), numericFields);
+    }
+
     GDALDriver* poDriver;
     poDriver = GetGDALDriverManager()->GetDriverByName("Mem");
     if (poDriver == NULL) {
@@ -149,13 +178,14 @@ void do_Accosts(
     int bands[1] = { 1 };
 
     OGRLayerH pahLayers[1];
-    pahLayers[0] = (OGRLayerH*)layerDs->GetLayer(0);
+    pahLayers[0] = (OGRLayerH)layer;
     double burnValue = -9999.0;  // not used when ATTRIBUTE is set, but GDAL requires the array
 
     char** options = nullptr;
     options = CSLSetNameValue(options, "ATTRIBUTE",field.c_str());
 
-    CPLErr rasterizeErr = GDALRasterizeLayers(rasterizeDs.get(), 1, bands, layerDs->GetLayerCount(), pahLayers, NULL, NULL, &burnValue, options, NULL, NULL);
+    // One layer: pahLayers holds exactly one entry (passing GetLayerCount() read past its end)
+    CPLErr rasterizeErr = GDALRasterizeLayers(rasterizeDs.get(), 1, bands, 1, pahLayers, NULL, NULL, &burnValue, options, NULL, NULL);
     CSLDestroy(options);
     if (rasterizeErr != CE_None) {
       Rcpp::stop("Rasterizing the target layer failed.%s", gdalErrorDetail());

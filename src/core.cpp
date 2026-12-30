@@ -187,6 +187,9 @@ States accost(std::vector<float>& data, vector<Point>& points, Options& opts) {
   if (opts.nrows % opts.yblocksize) {
     Rcpp::stop("nblocks (%d) must divide the number of rows (%d).", opts.yblocksize, (int)opts.nrows);
   }
+  if (points.empty()) {
+    Rcpp::stop("No targets: the targets contain no target cell inside the friction grid.");
+  }
   size_t size = opts.nrows * opts.ncols;
 
   States states;

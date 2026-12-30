@@ -25,24 +25,25 @@ struct Point {
 
 struct States {
   std::vector<float> costs;
-  std::vector<int> sources;
+  std::vector<size_t> sources;
   std::vector<bool> visited;
   std::vector<Move> moves;
   std::vector<std::vector<float>> dist;
-  States(std::vector<float> costs, std::vector<int> sources,
+  States(std::vector<float> costs, std::vector<size_t> sources,
          std::vector<bool> visited, std::vector<Move> moves, std::vector<std::vector<float>> dist)
     : costs(costs), sources(sources), visited(visited), moves(moves), dist(dist) {}
   States() : costs(std::vector<float>(0)),
-  sources(std::vector<int>(0)), visited(std::vector<bool>(0)),
+  sources(std::vector<size_t>(0)), visited(std::vector<bool>(0)),
   moves(std::vector<Move>(0)), dist(std::vector<std::vector<float>>(0, std::vector<float>(0))) {}
   ~States() {}
 };
 
 struct Options {
-  int nrows, ncols, directions, xblocksize, yblocksize;
+  size_t nrows, ncols;
+  int xblocksize, yblocksize, directions;
   float xres, yres, xmin, ymax, nodataval;
   bool isLatLon, rollX, rollY;
-  Options(int nrows, int ncols, int xblocksize, int yblocksize, int directions, float xres, float yres, float xmin, float ymax, float nodataval, bool isLatLon, bool rollX, bool rollY)
+  Options(size_t nrows, size_t ncols, int xblocksize, int yblocksize, int directions, float xres, float yres, float xmin, float ymax, float nodataval, bool isLatLon, bool rollX, bool rollY)
     : nrows(nrows), ncols(ncols), xblocksize(xblocksize), yblocksize(yblocksize), directions(directions), xres(xres), yres(yres), xmin(xmin), ymax(ymax), nodataval(nodataval), isLatLon(isLatLon), rollX(rollX), rollY(rollY) {}
 
 };

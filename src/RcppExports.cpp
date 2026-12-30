@@ -23,17 +23,17 @@ BEGIN_RCPP
 END_RCPP
 }
 // doAccost
-NumericMatrix doAccost(NumericVector x, NumericVector y, int nrows, int ncols, int nblocks, int directions, float xres, float yres, float xmin, float ymax, float nodataval, bool isLatLon, bool wrapX, bool wrapY);
+NumericMatrix doAccost(NumericVector x, NumericVector y, size_t nrows, size_t ncols, size_t nblocks, size_t directions, float xres, float yres, float xmin, float ymax, float nodataval, bool isLatLon, bool wrapX, bool wrapY);
 RcppExport SEXP _rtravelcost_doAccost(SEXP xSEXP, SEXP ySEXP, SEXP nrowsSEXP, SEXP ncolsSEXP, SEXP nblocksSEXP, SEXP directionsSEXP, SEXP xresSEXP, SEXP yresSEXP, SEXP xminSEXP, SEXP ymaxSEXP, SEXP nodatavalSEXP, SEXP isLatLonSEXP, SEXP wrapXSEXP, SEXP wrapYSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< NumericVector >::type x(xSEXP);
     Rcpp::traits::input_parameter< NumericVector >::type y(ySEXP);
-    Rcpp::traits::input_parameter< int >::type nrows(nrowsSEXP);
-    Rcpp::traits::input_parameter< int >::type ncols(ncolsSEXP);
-    Rcpp::traits::input_parameter< int >::type nblocks(nblocksSEXP);
-    Rcpp::traits::input_parameter< int >::type directions(directionsSEXP);
+    Rcpp::traits::input_parameter< size_t >::type nrows(nrowsSEXP);
+    Rcpp::traits::input_parameter< size_t >::type ncols(ncolsSEXP);
+    Rcpp::traits::input_parameter< size_t >::type nblocks(nblocksSEXP);
+    Rcpp::traits::input_parameter< size_t >::type directions(directionsSEXP);
     Rcpp::traits::input_parameter< float >::type xres(xresSEXP);
     Rcpp::traits::input_parameter< float >::type yres(yresSEXP);
     Rcpp::traits::input_parameter< float >::type xmin(xminSEXP);
@@ -47,14 +47,14 @@ BEGIN_RCPP
 END_RCPP
 }
 // do_Accosts
-void do_Accosts(std::string srcFilename, std::string sourceLayer, int directions, int nblocks, std::string outputpath1, std::string outputpath2, std::string field, std::string format, bool rollX, bool rollY);
+void do_Accosts(std::string srcFilename, std::string sourceLayer, size_t directions, size_t nblocks, std::string outputpath1, std::string outputpath2, std::string field, std::string format, bool rollX, bool rollY);
 RcppExport SEXP _rtravelcost_do_Accosts(SEXP srcFilenameSEXP, SEXP sourceLayerSEXP, SEXP directionsSEXP, SEXP nblocksSEXP, SEXP outputpath1SEXP, SEXP outputpath2SEXP, SEXP fieldSEXP, SEXP formatSEXP, SEXP rollXSEXP, SEXP rollYSEXP) {
 BEGIN_RCPP
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< std::string >::type srcFilename(srcFilenameSEXP);
     Rcpp::traits::input_parameter< std::string >::type sourceLayer(sourceLayerSEXP);
-    Rcpp::traits::input_parameter< int >::type directions(directionsSEXP);
-    Rcpp::traits::input_parameter< int >::type nblocks(nblocksSEXP);
+    Rcpp::traits::input_parameter< size_t >::type directions(directionsSEXP);
+    Rcpp::traits::input_parameter< size_t >::type nblocks(nblocksSEXP);
     Rcpp::traits::input_parameter< std::string >::type outputpath1(outputpath1SEXP);
     Rcpp::traits::input_parameter< std::string >::type outputpath2(outputpath2SEXP);
     Rcpp::traits::input_parameter< std::string >::type field(fieldSEXP);

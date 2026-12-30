@@ -48,7 +48,9 @@ std::vector<float> replaceNA(NumericVector vals, float toVal) {
   return result;
 }
 
-IntegerVector getNoDataCells(NumericVector vals, float nodataVal) {
+IntegerVector getNoDataCells(
+  NumericVector vals, float nodataVal
+) {
   size_t len = vals.size();
   IntegerVector result;
   for (size_t i = 0; i < len; i++) {
@@ -61,9 +63,11 @@ IntegerVector getNoDataCells(NumericVector vals, float nodataVal) {
 
 
 // [[Rcpp::export]]
-NumericMatrix doAccost(NumericVector  x, NumericVector y, int nrows, int ncols,
-                                int nblocks, int directions, float xres, float yres, float xmin, float ymax, float nodataval,
-                                bool isLatLon, bool wrapX, bool wrapY) {
+NumericMatrix doAccost(
+  NumericVector  x, NumericVector y, size_t nrows, size_t ncols,
+  size_t nblocks, size_t directions, float xres, float yres, float xmin, float ymax, float nodataval,
+  bool isLatLon, bool wrapX, bool wrapY
+) {
   /*int nr = y.nrow();
   vector<Point> points(nr);
   for( size_t i=0; i<nr; i++) {
@@ -75,12 +79,12 @@ NumericMatrix doAccost(NumericVector  x, NumericVector y, int nrows, int ncols,
   std::vector<float> data =  replaceNA(x, nodataval);
 
   Options opts(nrows, ncols, nblocks, nblocks, directions, xres, yres, xmin, ymax, nodataval, isLatLon, wrapX, wrapY);
-  int size = x.size();
+  size_t size = x.size();
   NumericMatrix res(2, size);
 
   States states = accost(ref(data), ref(points), ref(opts));
 
-  for (int i = 0; i < size; i++) {
+  for (size_t i = 0; i < size; i++) {
     float cost = states.costs[i];
     if (cost == -1) {
       res(0, i) = NA_REAL;
@@ -94,8 +98,10 @@ NumericMatrix doAccost(NumericVector  x, NumericVector y, int nrows, int ncols,
 }
 
 // [[Rcpp::export]]
-void do_Accosts(std::string srcFilename, std::string sourceLayer, int directions, int nblocks,
-                std::string outputpath1, std::string outputpath2, std::string field, std::string format, bool rollX, bool rollY){
+void do_Accosts(
+  std::string srcFilename, std::string sourceLayer, size_t directions, size_t nblocks,
+  std::string outputpath1, std::string outputpath2, std::string field, std::string format, bool rollX, bool rollY
+){
 
   options opts(directions, nblocks, nblocks, rollX, rollY, outputpath1, outputpath2, field, format);
 

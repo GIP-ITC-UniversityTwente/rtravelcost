@@ -74,7 +74,7 @@
 #' unlink(dir, recursive = TRUE)
 #'
 #' @export
-setGeneric("accumcosts", function(x, y, directions, ...)
+setGeneric("accumcosts", function(x, y, directions = 8, ...)
   standardGeneric("accumcosts") )
 
 #' @rdname accumcosts

@@ -5,6 +5,8 @@ export(accumcosts)
 exportMethods(accosts)
 exportMethods(accumcosts)
 importClassesFrom(raster,RasterLayer)
+importClassesFrom(terra,SpatRaster)
+importClassesFrom(terra,SpatVector)
 importFrom(Rcpp,evalCpp)
 importFrom(methods,
   as,

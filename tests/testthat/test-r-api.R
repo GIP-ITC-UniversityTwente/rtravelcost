@@ -60,3 +60,17 @@ test_that("accumcosts() writes both rasters and returns them", {
 test_that("accumcosts() checks that the inputs exist", {
   expect_error(accumcosts("no_such_friction.tif", "no_such_targets.tif"), "friction file is invalid")
 })
+
+test_that("directions defaults to 8 when omitted", {
+  # S4 methods with extra arguments run inside .local(): a default set only on the method was never
+  # used, and omitting `directions` failed with "argument is missing".
+  case <- random_case(8, 9, n_targets = 2, seed = 24)
+  ref <- run_accost(case$friction, case$targets, directions = 8)
+  res <- accosts(to_raster(case$friction), to_raster(case$targets))
+  expect_equal(as_matrix(res[[1]]), ref$cost, tolerance = 1e-12)
+  dir <- withr::local_tempdir()
+  f <- write_asc(file.path(dir, "f.asc"), round(case$friction, 3))
+  t <- write_asc(file.path(dir, "t.asc"), case$targets)
+  res <- accumcosts(f, t, outputpath1 = file.path(dir, "c.tif"), outputpath2 = file.path(dir, "z.tif"))
+  expect_equal(as_matrix(res[[2]]), ref$zone)
+})

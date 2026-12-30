@@ -2,22 +2,39 @@
 % Please edit documentation in R/Accosts.R
 \name{accosts}
 \alias{accosts}
+\alias{accosts,SpatRaster,SpatRaster-method}
+\alias{accosts,SpatRaster,SpatVector-method}
+\alias{accosts,SpatRaster,ANY-method}
 \alias{accosts,RasterLayer,RasterLayer-method}
 \title{Accumulated travel cost and catchments for in-memory rasters}
 \usage{
-accosts(x, y, directions, ...)
+accosts(x, y, directions = 8, ...)
+
+\S4method{accosts}{SpatRaster,SpatRaster}(x, y, directions = 8, nblocks = 1, rollX = FALSE, rollY = FALSE)
+
+\S4method{accosts}{SpatRaster,SpatVector}(x, y, directions = 8, nblocks = 1, rollX = FALSE, rollY = FALSE, field)
+
+\S4method{accosts}{SpatRaster,ANY}(x, y, directions = 8, nblocks = 1, rollX = FALSE, rollY = FALSE, field)
 
 \S4method{accosts}{RasterLayer,RasterLayer}(x, y, directions = 8, nblocks = 1, rollX = FALSE, rollY = FALSE)
 }
 \arguments{
-\item{x}{A \code{RasterLayer}: the friction, the cost of crossing one map unit (one metre on a
-geographic raster) of the cell. Values should be positive. \code{NA} cells are barriers: paths do
-not cross them.}
+\item{x}{The friction, as a single-layer \code{SpatRaster} or a \code{RasterLayer}: the cost of crossing
+one map unit (one metre on a geographic raster) of the cell. Values should be positive. \code{NA}
+cells are barriers: paths do not cross them.}
 
-\item{y}{A \code{RasterLayer} with the same extent, resolution and number of cells as \code{x}: the
-targets. Every non-\code{NA} cell is a target, and its value is the target id. Ids must be whole
-numbers in the 32-bit integer range. Several cells can share an id, for example to represent
-one large target.}
+\item{y}{The targets, either as a raster or as vector data.
+
+A raster (\code{SpatRaster} with one layer for a \code{SpatRaster} friction, \code{RasterLayer} for a
+\code{RasterLayer} friction) must have the same extent, resolution and number of cells as \code{x}.
+Every non-\code{NA} cell is a target, and its value is the target id. Ids must be whole numbers in
+the 32-bit integer range. Several cells can share an id, for example to represent one large
+target.
+
+Vector data (\code{SpatVector} or \code{sf}; points, lines or polygons, only with a \code{SpatRaster}
+friction) is burned into the grid of \code{x} with \code{\link[terra:rasterize]{terra::rasterize()}}, taking the ids from the
+attribute \code{field}. If it has a different coordinate reference system, it is first projected to
+that of \code{x}.}
 
 \item{directions}{The number of neighbours each cell connects to: 4, 8, 16, 20, 24 or 32. More
 neighbours give paths closer to straight lines, at a higher cost in time.}
@@ -33,15 +50,20 @@ raster.}
 
 \item{rollY}{\code{TRUE} to let paths cross the north and south edges as they cross a pole: a step
 past the top or bottom row continues on the opposite meridian. Use it for a global raster.}
+
+\item{field}{For vector targets: the name of the numeric attribute that holds the target ids.}
 }
 \value{
-A \code{RasterStack} with two layers, in the geometry of \code{x}:
+Two layers, in the geometry of \code{x}:
 \enumerate{
 \item The accumulated cost to the nearest target: 0 on targets, \code{NA} on barriers and on cells that
 cannot reach a target.
 \item The id of that target, so cells with the same value form a catchment. \code{NA} where the cost is
 \code{NA}.
 }
+
+For a \code{SpatRaster} friction, a \code{SpatRaster} with layers named \code{cost} and \code{target}. For a
+\code{RasterLayer} friction, a \code{RasterStack}, as in earlier versions.
 
 The cost of a step is the mean friction of the two cells times the length of the step. See
 \link{rtravelcost-package} for the units.
@@ -50,34 +72,45 @@ The cost of a step is the mean friction of the two cells times the length of the
 For every cell of a friction raster, computes the lowest accumulated cost of travelling to any
 target, and which target that is.
 }
+\details{
+Methods exist for \code{terra} objects (\code{SpatRaster} friction, with \code{SpatRaster}, \code{SpatVector} or \code{sf}
+targets) and for \code{raster} objects (\code{RasterLayer} friction and targets). New code should use
+\code{terra}: the \code{raster} package is no longer developed.
+}
 \examples{
-friction <- raster::raster(nrows = 6, ncols = 7, xmn = 0, xmx = 7, ymn = 0, ymx = 6,
-                           crs = "+proj=utm +zone=31 +datum=WGS84 +units=m")
-friction[] <- c(2, 2, 1, 1, 5, 5, 5,
-                2, 2, 8, 8, 5, 2, 1,
-                7, 1, 1, 8, 2, 2, 2,
-                8, 7, 8, 8, 8, 8, 5,
-                8, 8, 1, 1, 5, 3, 9,
-                8, 1, 1, 2, 5, 3, 9)
+friction <- terra::rast(nrows = 6, ncols = 7, xmin = 0, xmax = 7, ymin = 0, ymax = 6,
+                        crs = "+proj=utm +zone=31 +datum=WGS84 +units=m +no_defs")
+terra::values(friction) <- c(2, 2, 1, 1, 5, 5, 5,
+                             2, 2, 8, 8, 5, 2, 1,
+                             7, 1, 1, 8, 2, 2, 2,
+                             8, 7, 8, 8, 8, 8, 5,
+                             8, 8, 1, 1, 5, 3, 9,
+                             8, 1, 1, 2, 5, 3, 9)
 
 # Two targets, with ids 1 and 2
-targets <- raster::raster(friction)
-targets[] <- NA
+targets <- terra::rast(friction)
 targets[2, 2] <- 1
 targets[5, 6] <- 2
 
 result <- accosts(friction, targets, directions = 8)
-cost <- result[[1]]
-catchment <- result[[2]]
-raster::as.matrix(cost)
-raster::as.matrix(catchment)
+terra::as.matrix(result$cost, wide = TRUE)
+terra::as.matrix(result$target, wide = TRUE)
 
-# The same, on 4 threads (2 x 2 tiles would need an even number of rows and columns)
-friction2 <- raster::disaggregate(friction, 2)
-targets2 <- raster::disaggregate(targets, 2)
-result2 <- accosts(friction2, targets2, directions = 16, nblocks = 2)
+# The same targets as points, with their ids in the attribute "id"
+points <- terra::vect(cbind(x = c(1.5, 5.5), y = c(4.5, 1.5)), atts = data.frame(id = 1:2),
+                      crs = "+proj=utm +zone=31 +datum=WGS84 +units=m +no_defs")
+result2 <- accosts(friction, points, field = "id")
+all.equal(terra::values(result), terra::values(result2))
+
+# On 4 threads (2 x 2 tiles need an even number of rows and columns)
+friction2 <- terra::disagg(friction, 2)
+targets2 <- terra::disagg(targets, 2)
+result3 <- accosts(friction2, targets2, directions = 16, nblocks = 2)
+
+# raster objects work too, and return a RasterStack
+result4 <- accosts(raster::raster(friction), raster::raster(targets))
 
 }
 \seealso{
-\code{\link[=accumcosts]{accumcosts()}} for rasters in files and for vector targets.
+\code{\link[=accumcosts]{accumcosts()}} for rasters and vector data in files, without loading them into R.
 }

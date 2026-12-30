@@ -5,7 +5,7 @@
 \alias{accumcosts,character,character-method}
 \title{Accumulated travel cost and catchments for files}
 \usage{
-accumcosts(x, y, directions, ...)
+accumcosts(x, y, directions = 8, ...)
 
 \S4method{accumcosts}{character,character}(
   x,

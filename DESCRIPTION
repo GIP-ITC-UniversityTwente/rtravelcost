@@ -5,8 +5,8 @@ Version: 0.1.2
 Date: 2026-01-20
 Depends: R (>= 3.5.0)
 LinkingTo: Rcpp
-Imports: Rcpp (>= 1.0-10), methods, raster
-Suggests: testthat (>= 3.0.0), withr
+Imports: Rcpp (>= 1.0-10), methods, raster, terra (>= 1.7-0)
+Suggests: sf, testthat (>= 3.0.0), withr
 SystemRequirements: C++17, GDAL (>= 2.2.3), GEOS (>= 3.4.0), PROJ (>= 4.9.3), sqlite3
 Authors@R: c(
      person("Robert", "Ohuru", role = c("aut", "cre"), email = "r.o.ohuru@utwente.nl"),
@@ -18,8 +18,8 @@ Description: Computes, for every cell of a friction raster, the lowest accumulat
     catchment). Uses a multi-source Dijkstra search over 4 to 32 neighbours per cell,
     optionally split into tiles computed in parallel. Step lengths are geodesic on
     longitude/latitude rasters, and global grids can wrap east-west and across the
-    poles. Works on 'raster' objects in memory, or on files in any raster or vector
-    format that 'GDAL' reads.
+    poles. Works on 'terra' and 'raster' objects in memory, or on files in any raster
+    or vector format that 'GDAL' reads.
 URL: https://github.com/GIP-ITC-UniversityTwente/rtravelcost
 BugReports: https://github.com/GIP-ITC-UniversityTwente/rtravelcost/issues
 Language: en-US

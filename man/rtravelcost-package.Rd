@@ -13,7 +13,8 @@ Dijkstra on 4 to 32 neighbours per cell, optionally split into tiles that run in
 \details{
 Two functions are provided:
 \itemize{
-\item \code{\link[=accosts]{accosts()}} works on in-memory \code{RasterLayer} objects.
+\item \code{\link[=accosts]{accosts()}} works on rasters in R: \code{terra} \code{SpatRaster} objects (with raster, \code{SpatVector} or
+\code{sf} targets), or \code{raster} \code{RasterLayer} objects.
 \item \code{\link[=accumcosts]{accumcosts()}} works on files read with GDAL and writes its results to files. Use it for
 rasters too large to hold in memory or for vector targets.
 }
@@ -26,6 +27,14 @@ metres on the WGS84 ellipsoid for geographic (longitude/latitude) rasters. So wi
 in hours per metre, the accumulated cost is in hours.
 }
 
+\seealso{
+Useful links:
+\itemize{
+  \item \url{https://github.com/GIP-ITC-UniversityTwente/rtravelcost}
+  \item Report bugs at \url{https://github.com/GIP-ITC-UniversityTwente/rtravelcost/issues}
+}
+
+}
 \author{
 \strong{Maintainer}: Robert Ohuru \email{r.o.ohuru@utwente.nl}
 

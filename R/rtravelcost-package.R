@@ -5,7 +5,8 @@
 #' Dijkstra on 4 to 32 neighbours per cell, optionally split into tiles that run in parallel.
 #'
 #' Two functions are provided:
-#' * [accosts()] works on in-memory `RasterLayer` objects.
+#' * [accosts()] works on rasters in R: `terra` `SpatRaster` objects (with raster, `SpatVector` or
+#'   `sf` targets), or `raster` `RasterLayer` objects.
 #' * [accumcosts()] works on files read with GDAL and writes its results to files. Use it for
 #'   rasters too large to hold in memory or for vector targets.
 #'
@@ -20,5 +21,6 @@
 #' @importFrom Rcpp evalCpp
 #' @importFrom methods as setGeneric setMethod signature
 #' @importClassesFrom raster RasterLayer
+#' @importClassesFrom terra SpatRaster SpatVector
 #' @importFrom raster getValues setValues xres yres xmin ymax isLonLat ncol nrow stack raster
 "_PACKAGE"

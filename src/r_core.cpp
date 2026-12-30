@@ -98,6 +98,13 @@ NumericMatrix doAccost(
     points[i] = Point(int(y(i, 0)), int(y(i, 1)), int(y(i, 2)));
   }*/
 
+  // accost indexes both vectors as nrows x ncols grids: a size mismatch would read past their end
+  if ((double)x.size() != (double)nrows * (double)ncols) {
+    Rcpp::stop("The friction has %d cells, but the grid has %d rows x %d columns.", (double)x.size(), (double)nrows, (double)ncols);
+  }
+  if (y.size() != x.size()) {
+    Rcpp::stop("The targets have %d cells and the friction %d: they must have the same grid.", (double)y.size(), (double)x.size());
+  }
   vector<Point> points = doGetPoints(ncols, y);
 
   std::vector<float> data =  replaceNA(x, nodataval);

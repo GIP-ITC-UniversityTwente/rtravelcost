@@ -87,12 +87,22 @@ setMethod("accumcosts",
       stop(sprintf("`%s` must be a single string.", arg[[2]]))
     }
   }
+  .check_options(directions, nblocks, rollX, rollY)
+  # C++ compares the two output paths as strings; also catch the same file written differently
+  same_file <- function(a, b) {
+    norm <- function(p) file.path(normalizePath(dirname(p), winslash = "/", mustWork = FALSE), basename(p))
+    if (.Platform$OS.type == "windows") tolower(norm(a)) == tolower(norm(b)) else norm(a) == norm(b)
+  }
+  if (nzchar(outputpath1) && same_file(outputpath1, outputpath2)) {
+    stop("`outputpath1` and `outputpath2` must be different files.")
+  }
   if (!file.exists(x)) {
     stop("Path for the input friction file is invalid: ", x)
   }
   if (!file.exists(y)) {
     stop("Path for the input target file is invalid: ", y)
   }
-  do_Accosts(x, y, directions, nblocks, outputpath1, outputpath2, field, format, rollX, rollY)
+  do_Accosts(x, y, directions, nblocks, outputpath1, outputpath2, field, format, as.logical(rollX),
+             as.logical(rollY))
   invisible(c(outputpath1, outputpath2))
 }

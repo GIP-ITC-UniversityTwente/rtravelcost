@@ -126,6 +126,9 @@ setMethod("accosts",
   if (!terra::compareGeom(x, y, crs = FALSE, ext = TRUE, rowcol = TRUE, res = TRUE, stopOnError = FALSE)) {
     stop("`x` and `y` must have the same extent, number of rows and columns, and resolution.")
   }
+  if (nzchar(terra::crs(x)) && nzchar(terra::crs(y)) && !terra::same.crs(x, y)) {
+    .warn_crs()
+  }
   .accost_spat(x, terra::values(y, mat = FALSE), directions, nblocks, rollX, rollY)
 })
 
@@ -136,6 +139,7 @@ setMethod("accosts",
           def = function(x, y, directions = 8, nblocks = 1, rollX = FALSE, rollY = FALSE, field)
 {
   .check_one_layer(x, "x")
+  .check_options(directions, nblocks, rollX, rollY)
   if (missing(field)) field <- ""
   .accost_spat(x, .rasterize_targets(x, y, field), directions, nblocks, rollX, rollY)
 })
@@ -156,6 +160,29 @@ setMethod("accosts",
   accosts(x, terra::vect(y), directions = directions, nblocks = nblocks, rollX = rollX, rollY = rollY,
           field = field)
 })
+
+# Check the options shared by all methods before any work is done. C++ checks them again, but in R an
+# NA or a vector would arrive there as a meaningless number (nblocks) or as TRUE (rollX, rollY).
+.check_options <- function(directions, nblocks, rollX, rollY) {
+  if (!is.numeric(directions) || length(directions) != 1 || !(directions %in% c(4, 8, 16, 20, 24, 32))) {
+    stop("`directions` must be one of 4, 8, 16, 20, 24 or 32.")
+  }
+  if (!is.numeric(nblocks) || length(nblocks) != 1 || is.na(nblocks) || nblocks < 1 ||
+      nblocks != round(nblocks) || nblocks > .Machine$integer.max) {
+    stop("`nblocks` must be a whole number of at least 1.")
+  }
+  for (flag in list(list(rollX, "rollX"), list(rollY, "rollY"))) {
+    v <- flag[[1]]
+    if (length(v) != 1 || !(is.logical(v) || is.numeric(v)) || is.na(v) || !(v %in% c(0, 1))) {
+      stop(sprintf("`%s` must be TRUE or FALSE.", flag[[2]]))
+    }
+  }
+}
+
+.warn_crs <- function() {
+  warning("`x` and `y` have different coordinate reference systems. The targets are used on the grid ",
+          "of `x` as they are, without reprojection.", call. = FALSE)
+}
 
 .check_one_layer <- function(r, name) {
   if (terra::nlyr(r) != 1) {
@@ -184,10 +211,11 @@ setMethod("accosts",
 }
 
 .accost_spat <- function(x, targets, directions, nblocks, rollX, rollY) {
+  .check_options(directions, nblocks, rollX, rollY)
   result <- doAccost(terra::values(x, mat = FALSE), targets, terra::nrow(x), terra::ncol(x), nblocks,
                      directions, terra::xres(x), -terra::yres(x), terra::xmin(x), terra::ymax(x), -9999.0,
                      nzchar(terra::crs(x)) && isTRUE(terra::is.lonlat(x, perhaps = FALSE, warn = FALSE)),
-                     rollX, rollY)
+                     as.logical(rollX), as.logical(rollY))
   out <- terra::rast(x, nlyrs = 2, names = c("cost", "target"))
   terra::values(out) <- t(result)
   out
@@ -220,6 +248,14 @@ setMethod("accosts",
 
 .Taccost <- function(x, y, directions, nblocks, rollX, rollY)
 {
+  .check_options(directions, nblocks, rollX, rollY)
+  if (!raster::compareRaster(x, y, extent = TRUE, rowcol = TRUE, res = TRUE, crs = FALSE,
+                             stopiffalse = FALSE)) {
+    stop("`x` and `y` must have the same extent, number of rows and columns, and resolution.")
+  }
+  if (!raster::compareCRS(x, y, unknown = TRUE)) {  # a missing CRS counts as a match
+    .warn_crs()
+  }
   ncols <- ncol(x)
   nrows <- nrow(x)
 
@@ -228,7 +264,7 @@ setMethod("accosts",
   # Call the c++ accost function
   # The result is a matrix of travel cost and catchments values
 
-  result <- doAccost(getValues(x), getValues(y), nrows, ncols, nblocks, directions, xres(x), -yres(x), xmin(x), ymax(x), nodataval, isLonLat(x), rollX, rollY)
+  result <- doAccost(getValues(x), getValues(y), nrows, ncols, nblocks, directions, xres(x), -yres(x), xmin(x), ymax(x), nodataval, isLonLat(x), as.logical(rollX), as.logical(rollY))
 
   # Create a rasterstack
   c1 <- as(x, 'RasterLayer')

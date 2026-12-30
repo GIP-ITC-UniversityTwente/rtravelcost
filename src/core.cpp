@@ -379,6 +379,23 @@ void writeRaster(GDALDataset* poDataset, GDALDataset* srcDataset, options opts)
     }
   }
 
+  // The targets must be on the friction's grid: a larger raster would otherwise be read as its top-left
+  // corner, and a shifted one would be misaligned. (Rasterized vector targets are made on that grid.)
+  if ((size_t)srcDataset->GetRasterXSize() != ncols || (size_t)srcDataset->GetRasterYSize() != nrows) {
+    Rcpp::stop("The target raster has %d rows x %d columns, the friction %d x %d: they must have the same grid.",
+               srcDataset->GetRasterYSize(), srcDataset->GetRasterXSize(), (int)nrows, (int)ncols);
+  }
+  double targetTransform[6];
+  if (srcDataset->GetGeoTransform(targetTransform) == CE_None &&
+      poDataset->GetGeoTransform(adfGeoTransform) == CE_None) {
+    const double tol = 1e-6 * std::max(std::fabs(xres), std::fabs(yres));
+    for (int k = 0; k < 6; k++) {
+      if (std::fabs(targetTransform[k] - adfGeoTransform[k]) > tol) {
+        Rcpp::stop("The target raster's extent or resolution differs from the friction's: they must have the same grid.");
+      }
+    }
+  }
+
   // Targets: every cell that is not the target band's nodata (and not NaN) is a target.
   // The target nodata is only used here; it must not be passed to accost, which expects -9999.
   GDALRasterBand* srcBand;
@@ -407,6 +424,12 @@ void writeRaster(GDALDataset* poDataset, GDALDataset* srcDataset, options opts)
         count++;
       }
     }
+  }
+  // Without a nodata value every cell is a target, and all costs are 0: almost always a raster whose
+  // background (often 0) was meant as nodata.
+  if (!targetHasNoData && nrows * ncols > 1 && points.size() == nrows * ncols) {
+    Rcpp::stop("The target raster has no nodata value, so all of its %.0f cells are targets. "
+               "Set its nodata value to the background value (for example 0).", (double)(nrows * ncols));
   }
 
   Options options(nrows, ncols, opts.xblocksize, opts.yblocksize, opts.directions, xres, yres, xmin, ymax, nodataval, isLatLon, opts.rollX, opts.rollY);

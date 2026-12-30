@@ -7,7 +7,7 @@ setMethod("accumcosts",
           signature(x = "character", y= "character"),
           def = function(x, y, directions=8,
                          nblocks=1, rollX=FALSE, rollY=FALSE, outputpath1="access_min.tif",
-                         outputpath2="access_zones.tiff", field="", format="GTiff")
+                         outputpath2="access_zones.tif", field="", format="GTiff")
           {
             return (.Taccosts(x, y, directions, nblocks, rollX, rollY, outputpath1, outputpath2, field, format))
 })

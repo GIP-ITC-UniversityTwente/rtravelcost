@@ -73,9 +73,9 @@ text(result$layer.1)
 
 `rollY` : Logical. Set this option to TRUE to wrap the grid in the N-E direction if your friction raster is using a spherical reference system.
 
-`outputpath1` : character. Points to the path of the output accumulative costs raster. If this output path is not specified, the output raster will be written to the disk with a default name of codeaccess_min.tf
+`outputpath1` : character. Points to the path of the output accumulative costs raster. If this output path is not specified, the output raster will be written to the disk with a default name of `access_min.tif`
 
-`outputpath2` : character. Points to the path of the output catchments raster.  If this output path is not specified, the output raster will be written to the disk with a default name of access_zones.tf
+`outputpath2` : character. Points to the path of the output catchments raster.  If this output path is not specified, the output raster will be written to the disk with a default name of `access_zones.tif`
 
 `field` : character. If y is a vector, specify the attribute with unique identifier for the targets.
 

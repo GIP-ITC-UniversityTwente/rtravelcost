@@ -11,7 +11,7 @@ Calculates accumulative costs for a friction grid based on targets. The costs is
 \usage{
 \S4method{accumcosts}{character,character}(x, y, directions=8)
 \S4method{accumcosts}{character,character}(x, y, directions=8, nblocks=1, rollX=1, rollY=1,)
-\S4method{accumcosts}{character,character}(x, y, directions=8, nblocks=5, rollX=1, rollY=1, outputpath1="access_min.tif", outputpath2="access_zones.tiff", field="", format="GTiff")
+\S4method{accumcosts}{character,character}(x, y, directions=8, nblocks=5, rollX=1, rollY=1, outputpath1="access_min.tif", outputpath2="access_zones.tif", field="", format="GTiff")
 }
 
 \arguments{
@@ -29,9 +29,9 @@ Calculates accumulative costs for a friction grid based on targets. The costs is
 
 \code{rollY}{Logical. Set this option to \code{TRUE} to wrap the grid in the N-E direction if your friction raster is using a spherical reference system.}
 
-\code{outputpath1}{character. Points to the path of the output accumulative costs raster. If this output path is not specified, the output raster will be written to the disk with a default name of \code{access_min.tf}}
+\code{outputpath1}{character. Points to the path of the output accumulative costs raster. If this output path is not specified, the output raster will be written to the disk with a default name of \code{access_min.tif}}
 
-\code{outputpath2}{character. Points to the path of the output catchments raster.  If this output path is not specified, the output raster will be written to the disk with a default name of \code{access_zones.tf}}
+\code{outputpath2}{character. Points to the path of the output catchments raster.  If this output path is not specified, the output raster will be written to the disk with a default name of \code{access_zones.tif}}
 
 \code{field}{character. If \code{y} is a vector, specify the attribute with unique identifier for the targets}
 

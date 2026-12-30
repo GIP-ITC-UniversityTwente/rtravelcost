@@ -340,23 +340,31 @@ States accost(std::vector<float>& data, vector<Point>& points, Options& opts) {
   return states;
 }
 
-vector<string> split(string s, string delimiter) {
-  size_t pos_start = 0, pos_end, delim_len = delimiter.length();
-  string token;
-  vector<string> res;
-
-  while ((pos_end = s.find(delimiter, pos_start)) != string::npos) {
-    token = s.substr(pos_start, pos_end - pos_start);
-    pos_start = pos_end + delim_len;
-    res.push_back(token);
-  }
-
-  res.push_back(s.substr(pos_start));
-  return res;
-}
-
 void writeRaster(GDALDataset* poDataset, GDALDataset* srcDataset, options opts)
 {
+  // Validate the outputs first, so a bad path or format fails before anything is read or computed
+  if (opts.filename1.empty() || opts.filename2.empty()) {
+    Rcpp::stop("Output paths must not be empty.");
+  }
+  if (opts.filename1 == opts.filename2) {
+    Rcpp::stop("The cost and zone outputs must be different files (both are '%s').", opts.filename1);
+  }
+  GDALDriver* poDriver = GetGDALDriverManager()->GetDriverByName(opts.format.c_str());
+  if (poDriver == NULL) {
+    Rcpp::stop("Unknown output format: '%s'.", opts.format);
+  }
+  const std::string driverName = poDriver->GetDescription();
+  if (poDriver->GetMetadataItem(GDAL_DCAP_RASTER) == NULL) {
+    Rcpp::stop("Output format '%s' is not a raster format.", driverName);
+  }
+  if (poDriver->GetMetadataItem(GDAL_DCAP_CREATE) == NULL) {
+    Rcpp::stop("Output format '%s' cannot write rasters directly (its GDAL driver has no Create support). "
+               "Use a format such as GTiff.", driverName);
+  }
+  if (EQUAL(driverName.c_str(), "MEM")) {
+    Rcpp::stop("Output format 'MEM' keeps rasters in memory only, so no output files would be written.");
+  }
+
   const size_t ncols = poDataset->GetRasterXSize();
   const size_t nrows = poDataset->GetRasterYSize();
   // const int nbands = poDataset->GetRasterCount();
@@ -433,37 +441,11 @@ void writeRaster(GDALDataset* poDataset, GDALDataset* srcDataset, options opts)
 
   Options options(nrows, ncols, opts.xblocksize, opts.yblocksize, opts.directions, xres, yres, xmin, ymax, nodataval, isLatLon, opts.rollX, opts.rollY);
 
-  const char* pszFormat = poDataset->GetDriver()->GetDescription();
-
-  GDALDriver* poDriver;
-
-
-
-  poDriver = GetGDALDriverManager()->GetDriverByName(pszFormat);
-
-  if (opts.format.c_str() != NULL){
-    poDriver = GetGDALDriverManager()->GetDriverByName(opts.format.c_str());
-    if (poDriver == NULL){
-      Rcpp::stop("Unknown output format: '%s'.", opts.format);
-    }
-  }
-
   // Compute before creating any output, so invalid arguments fail without touching the disk
   States states = accost(ref(indata), ref(points), ref(options));
 
-  string str(poDriver->GetMetadataItem(GDAL_DMD_EXTENSIONS));
-  vector<string> exts = split(str, " ");
-
-  string outFilename1 = "/access_minimum." + exts[0];
-  string outFilename2 = "/access_zones." + exts[0];
-
-  if(opts.filename1.c_str() != NULL){
-    outFilename1 = opts.filename1;
-  }
-
-  if(opts.filename2.c_str() != NULL){
-    outFilename2 = opts.filename2;
-  }
+  const string& outFilename1 = opts.filename1;
+  const string& outFilename2 = opts.filename2;
 
   // Output datasets are closed (and flushed) when they go out of scope, also when an error is raised
   DatasetPtr dstDstDS1(poDriver->Create(outFilename1.c_str(), ncols, nrows, 1, GDT_Float32, NULL));

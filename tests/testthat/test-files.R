@@ -104,3 +104,18 @@ test_that("all files are released after successful and failed runs (R4)", {
   expect_error(run(vec, nblocks = 7, field = "fid"))
   expect_true(all(file.remove(c(inp$friction, inp$targets, vec))))
 })
+
+test_that("output formats and paths are validated before anything is written (C8)", {
+  dir <- withr::local_tempdir()
+  inp <- wall_inputs(dir)
+  run <- function(format = "GTiff", o1 = file.path(dir, "c.out"), o2 = file.path(dir, "z.out")) {
+    do_Accosts(inp$friction, inp$targets, 8, 1, o1, o2, "", format, FALSE, FALSE)
+  }
+  expect_error(run(format = "ESRI Shapefile"), "not a raster format")    # used to crash R
+  expect_error(run(format = "AAIGrid"), "cannot write rasters directly")
+  expect_error(run(format = "MEM"), "in memory only")                    # used to fail with a C++ string error
+  expect_error(run(format = ""), "Unknown output format")
+  expect_error(run(o1 = ""), "must not be empty")
+  expect_error(run(o2 = file.path(dir, "c.out")), "must be different files")  # used to succeed silently
+  expect_length(setdiff(list.files(dir), basename(c(inp$friction, inp$targets))), 0)
+})

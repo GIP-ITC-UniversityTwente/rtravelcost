@@ -612,7 +612,7 @@ PACKAGE_STRING=''
 PACKAGE_BUGREPORT=''
 PACKAGE_URL=''
 
-ac_unique_file="src/read_ogr.cpp"
+ac_unique_file="src/core.cpp"
 # Factoring default headers for most tests.
 ac_includes_default="\
 #include <stddef.h>
@@ -2264,7 +2264,7 @@ RVER_PATCH=`echo ${RVER} | cut  -f3 -d"."`
     CXX=`"${RBIN}" CMD config CXX`
 #else
 #    if test [$RVER_MAJOR -lt 3] -o [$RVER_MAJOR -eq 3 -a $RVER_MINOR -lt 3]; then
-#        AC_MSG_ERROR([terra is not compatible with R versions before 3.3.0])
+#        AC_MSG_ERROR([rtravelcost is not compatible with R versions before 3.3.0])
 #    else
 #        CXX=`"${RBIN}" CMD config CXX`
 #    fi
@@ -2288,7 +2288,7 @@ printf "%s\n" "$as_me: CXX: ${CXX}" >&6;}
 GENERIC_INSTALL_MESSAGE="
 *** Installing this package from source requires the prior
 *** installation of external software, see for details
-*** https://rspatial.github.io/terra/"
+*** https://github.com/GIP-ITC-UniversityTwente/rtravelcost"
 
 #GDAL
 GDAL_CONFIG="gdal-config"
@@ -2405,7 +2405,7 @@ GDAL_PATCH_VER=`echo $GDAL_VERSION | cut -d "." -f3`
 if test ${GDAL_MAJ_VER} -lt 2 ; then
   { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: no" >&5
 printf "%s\n" "no" >&6; }
-  as_fn_error $? "terra is not compatible with GDAL versions below 2.0.1" "$LINENO" 5
+  as_fn_error $? "rtravelcost is not compatible with GDAL versions below 2.0.1" "$LINENO" 5
 else
    { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: yes" >&5
 printf "%s\n" "yes" >&6; }

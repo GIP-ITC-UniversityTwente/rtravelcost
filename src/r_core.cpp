@@ -67,7 +67,7 @@ IntegerVector getNoDataCells(
 // [[Rcpp::export]]
 NumericMatrix doAccost(
   NumericVector  x, NumericVector y, size_t nrows, size_t ncols,
-  size_t nblocks, size_t directions, float xres, float yres, float xmin, float ymax, float nodataval,
+  size_t nblocks, size_t directions, double xres, double yres, double xmin, double ymax, float nodataval,
   bool isLatLon, bool wrapX, bool wrapY
 ) {
   /*int nr = y.nrow();
@@ -87,7 +87,7 @@ NumericMatrix doAccost(
   States states = accost(ref(data), ref(points), ref(opts));
 
   for (size_t i = 0; i < size; i++) {
-    float cost = states.costs[i];
+    double cost = states.costs[i];
     if (cost < 0) {  // -1 nodata, -2 unreachable
       res(0, i) = NA_REAL;
       res(1, i) = NA_REAL;

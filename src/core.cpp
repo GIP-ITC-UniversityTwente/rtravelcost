@@ -14,22 +14,18 @@ using namespace std;
 #include <limits>
 
 
-// Define the radius of the semi-major and semi minor axes
-#define semi_major 6378137
-#define semi_minor 6356752.314245
-
-// Calculate the flattening f
-#define f (semi_major - semi_minor)/semi_major
-
-// Constant for converting degree to radian
-#define P M_PI / 180.0
+// WGS84 ellipsoid
+constexpr double WGS84_A = 6378137.0;                   // semi-major axis (m)
+constexpr double WGS84_F = 1.0 / 298.257223563;         // flattening
+constexpr double WGS84_B = WGS84_A * (1.0 - WGS84_F);   // semi-minor axis (m)
+constexpr double DEG_TO_RAD = M_PI / 180.0;
 
 struct Cell {
   size_t x, y;
   size_t index;
-  float cost;
+  double cost;
   Cell() : x(0), y(0), index(0), cost(-1) {}
-  Cell(size_t x, size_t y, size_t index, float cost)
+  Cell(size_t x, size_t y, size_t index, double cost)
     : x(x), y(y), index(index), cost(cost) {}
   ~Cell() {}
 };
@@ -43,72 +39,44 @@ inline bool operator<(const Cell& lhs, const Cell& rhs)
 }
 
 /**
- * Calculating the great circle distance using the Vincenty algorithm
+ * Ellipsoidal (WGS84) distance in metres between two points given in degrees, using Vincenty's
+ * inverse formula in double precision. Grid steps are short, so the formula always converges;
+ * the iteration count is capped anyway.
  **/
-float vincenty_distance(float lon1, float lat1, float lon2, float lat2)
-{    // tan U1
-  lat1 = lat1 * P;
-  lon1 = lon1 * P;
-  lat2 = lat2 * P;
-  lon2 = lon2 * P;
+double vincenty_distance(double lon1, double lat1, double lon2, double lat2)
+{
+  const double L = std::remainder((lon2 - lon1) * DEG_TO_RAD, 2.0 * M_PI);
+  const double U1 = std::atan((1.0 - WGS84_F) * std::tan(lat1 * DEG_TO_RAD));
+  const double U2 = std::atan((1.0 - WGS84_F) * std::tan(lat2 * DEG_TO_RAD));
+  const double sinU1 = std::sin(U1), cosU1 = std::cos(U1);
+  const double sinU2 = std::sin(U2), cosU2 = std::cos(U2);
 
-  const float tan_U1 = (1 - f) * std::tan(lat1);
-  const float tan_U2 = (1 - f) * std::tan(lat2);
-
-  // Longitudinal Distance
-  const float cos_U1 = 1 / std::sqrt(1 + tan_U1 * tan_U1);
-  const float cos_U2 = 1 / std::sqrt(1 + tan_U2 * tan_U2);
-  const float sin_U1 = tan_U1 * cos_U1;
-  const float sin_U2 = tan_U2 * cos_U2;
-
-  // Iterate until complete
-  const float L = lon2 - lon1;
-  float lambda = L;
-  float diff, sigma;
-  float cos_alpha_sq, cos_2sigma_m;
-  float cos_sigma, sin_sigma;
-
-  float f16 = f / 16.0;
-  while (true) {
-    float sin_lambda = sin(lambda);
-    float cos_lambda = cos(lambda);
-
-    float c1 = (cos_U2 * sin_lambda) * (cos_U2 * sin_lambda);
-    float c2 = (cos_U1 * sin_U2);
-    float c3 = (sin_U1 * cos_U2 * cos_lambda);
-
-
-    sin_sigma = sqrt(c1 + (c2 - c3) * (c2 - c3));
-    cos_sigma = sin_U1 * sin_U2 + cos_U1 * cos_U2 * cos_lambda;
-    sigma = atan2(sin_sigma, cos_sigma);
-
-    float sin_alpha = (cos_U1 * cos_U2 * sin_lambda) / (sin_sigma);
-    cos_alpha_sq = 1 - (sin_alpha * sin_alpha);
-
-    cos_2sigma_m = 0;
-    if (cos_alpha_sq != 0) {
-      cos_2sigma_m = cos_sigma - (2 * sin_U1 * sin_U2) / (cos_alpha_sq);
-    }
-
-    float C = f16 * cos_alpha_sq * (4 + f * (4 - 3 * cos_alpha_sq));
-
-    diff = lambda;
-    lambda = L + (1 - C) * f * sin_alpha * (sigma + C * sin_sigma * (cos_2sigma_m + C * cos_sigma * (-1 + 2 * cos_2sigma_m * cos_2sigma_m)));
-    diff = lambda - diff;
-    if (std::fabs(diff) < 0.00001) { break; }
+  double lambda = L, sinSigma = 0, cosSigma = 0, sigma = 0, cosSqAlpha = 0, cos2SigmaM = 0;
+  for (int iteration = 0; iteration < 200; iteration++) {
+    const double sinLambda = std::sin(lambda), cosLambda = std::cos(lambda);
+    const double t1 = cosU2 * sinLambda;
+    const double t2 = cosU1 * sinU2 - sinU1 * cosU2 * cosLambda;
+    sinSigma = std::sqrt(t1 * t1 + t2 * t2);
+    if (sinSigma == 0) return 0.0;  // coincident points
+    cosSigma = sinU1 * sinU2 + cosU1 * cosU2 * cosLambda;
+    sigma = std::atan2(sinSigma, cosSigma);
+    const double sinAlpha = cosU1 * cosU2 * sinLambda / sinSigma;
+    cosSqAlpha = 1.0 - sinAlpha * sinAlpha;
+    cos2SigmaM = (cosSqAlpha != 0) ? cosSigma - 2.0 * sinU1 * sinU2 / cosSqAlpha : 0.0;  // 0 on the equator
+    const double C = WGS84_F / 16.0 * cosSqAlpha * (4.0 + WGS84_F * (4.0 - 3.0 * cosSqAlpha));
+    const double lambdaPrev = lambda;
+    lambda = L + (1.0 - C) * WGS84_F * sinAlpha *
+      (sigma + C * sinSigma * (cos2SigmaM + C * cosSigma * (-1.0 + 2.0 * cos2SigmaM * cos2SigmaM)));
+    if (std::fabs(lambda - lambdaPrev) < 1e-12) break;
   }
 
-  // U2
-  float semi_minor_squared = pow(semi_minor, 2);
-  float u_sq = cos_alpha_sq * (pow(semi_major, 2) - semi_minor_squared) / semi_minor_squared;
-
-  // Compute A, B
-  float a = 1 + (u_sq / 16384) * (4096 + u_sq * (-768 + u_sq * (320 - 175 * u_sq)));
-  float b = u_sq / 1024 * (256 + u_sq * (-128 + u_sq * (74 - 47 * u_sq)));
-  float cos_2sigma_m_squared = cos_2sigma_m * cos_2sigma_m;
-  float delta_sigma = b * sin_sigma * (cos_2sigma_m + b / 4 * (cos_sigma * (-1 + 2 * cos_2sigma_m_squared) - b / 6 * cos_2sigma_m * (-3 + 4 * sin_sigma * sin_sigma) * (-3 + 4 * cos_2sigma_m_squared)));
-  float s = semi_minor * a * (sigma-delta_sigma);
-  return s;
+  const double uSq = cosSqAlpha * (WGS84_A * WGS84_A - WGS84_B * WGS84_B) / (WGS84_B * WGS84_B);
+  const double A = 1.0 + uSq / 16384.0 * (4096.0 + uSq * (-768.0 + uSq * (320.0 - 175.0 * uSq)));
+  const double B = uSq / 1024.0 * (256.0 + uSq * (-128.0 + uSq * (74.0 - 47.0 * uSq)));
+  const double c2 = cos2SigmaM * cos2SigmaM;
+  const double deltaSigma = B * sinSigma * (cos2SigmaM + B / 4.0 * (cosSigma * (-1.0 + 2.0 * c2) -
+    B / 6.0 * cos2SigmaM * (-3.0 + 4.0 * sinSigma * sinSigma) * (-3.0 + 4.0 * c2)));
+  return WGS84_B * A * (sigma - deltaSigma);
 }
 
 int32_t toTargetId(double value)
@@ -133,7 +101,7 @@ void calcCost(size_t xoff, size_t yoff, size_t width, size_t height, std::vector
     if (states.visited[cell.index]) continue;
     states.visited[cell.index] = true;
 
-    float val = data[cell.index];
+    const double val = data[cell.index];
     int32_t source = states.sources[cell.index];
 
     for (int i = 0; i < opts.directions; i++) {
@@ -157,7 +125,7 @@ void calcCost(size_t xoff, size_t yoff, size_t width, size_t height, std::vector
       size_t x = (size_t)nx, y = (size_t)ny;
       size_t index = y * opts.ncols + x;
 
-      float neighborcost = states.costs[index];
+      const double neighborcost = states.costs[index];
 
       if (neighborcost == 0 || neighborcost == -1) {
         continue;
@@ -165,7 +133,8 @@ void calcCost(size_t xoff, size_t yoff, size_t width, size_t height, std::vector
 
       if (states.visited[index]) continue;
 
-      float sum = (data[index] + val) * states.dist[y][i] * 0.5 + cell.cost;
+      // The step length belongs to the row the move starts from, so A->B and B->A cost the same
+      const double sum = (data[index] + val) * 0.5 * states.dist[cell.y][i] + cell.cost;
 
       if (neighborcost < -1 || sum < neighborcost) {
         states.costs[index] = sum;
@@ -261,29 +230,29 @@ States accost(std::vector<float>& data, vector<Point>& points, Options& opts) {
     Rcpp::stop("directions must be one of 4, 8, 16, 20, 24, 32 (got %d).", opts.directions);
   }
 
-  states.dist.resize(opts.nrows, std::vector<float>(opts.directions));
+  // Step length per row and move: dist[row][move] is the length of `move` starting from `row`.
+  states.dist.resize(opts.nrows, std::vector<double>(opts.directions));
 
   if (opts.isLatLon) {
-    // double rdx = opts.xres * M_PI / 360;
-    // double rdy = opts.yres * M_PI / 360;
-    float y = opts.ymax + opts.yres / 2;
-    float lon1 = 0.5 * opts.xres + opts.xmin;
+    const double lon1 = opts.xmin + 0.5 * opts.xres;
     for (size_t i = 0; i < opts.nrows; i++) {
+      const double lat1 = opts.ymax + (i + 0.5) * opts.yres;  // centre of row i (yres < 0)
       for (int j = 0; j < opts.directions; j++) {
-        Move& m = states.moves[j];
-        float drx = m.x * opts.xres;
-        // float dry = m.y * opts.yres
-        float lon2 = lon1 + drx;
-        states.dist[i][j] = vincenty_distance(lon1, y, lon2, y + double(m.y) * opts.yres);
+        const Move& m = states.moves[j];
+        double lon2 = lon1 + m.x * opts.xres;
+        double lat2 = lat1 + m.y * opts.yres;
+        // A move past a pole (only taken with rollY) arrives on the opposite meridian
+        if (lat2 > 90.0)  { lat2 = 180.0 - lat2;  lon2 += 180.0; }
+        if (lat2 < -90.0) { lat2 = -180.0 - lat2; lon2 += 180.0; }
+        states.dist[i][j] = vincenty_distance(lon1, lat1, lon2, lat2);
       }
-      y += opts.yres;
     }
   }
   else {
     for (size_t i = 0; i < opts.nrows; i++) {
       for (int j = 0; j < opts.directions; j++) {
-        Move& m = states.moves[j];
-        states.dist[i][j] = (sqrt(pow((m.x) * opts.xres, 2) + pow((m.y) * opts.yres, 2)));
+        const Move& m = states.moves[j];
+        states.dist[i][j] = std::sqrt(std::pow(m.x * opts.xres, 2) + std::pow(m.y * opts.yres, 2));
       }
     }
   }
@@ -372,7 +341,8 @@ void writeRaster(GDALDataset* poDataset, GDALDataset* srcDataset, options opts)
   OGRSpatialReference osr(poDataset->GetProjectionRef());
   bool isLatLon = osr.IsGeographic();
 
-  float xres = 1, yres = 1, xmin = 0, ymax = 0, nodataval = -9999.0;
+  double xres = 1, yres = 1, xmin = 0, ymax = 0;
+  float nodataval = -9999.0f;
 
   double adfGeoTransform[6];
   if (poDataset->GetGeoTransform(adfGeoTransform) == CE_None)
@@ -476,7 +446,7 @@ void writeRaster(GDALDataset* poDataset, GDALDataset* srcDataset, options opts)
       size_t index = i * ncols + j;
       // Negative costs are sentinels (-1 nodata, -2 unreachable): both are written as nodata
       bool missing = states.costs[index] < 0;
-      rowBuff1[j] = missing ? -9999.0 : states.costs[index];
+      rowBuff1[j] = missing ? -9999.0f : (float)states.costs[index];
       rowBuff2[j] = missing ? -9999 : states.sources[index];
     }
     if (dstBand1->RasterIO(GF_Write, 0, i, ncols, 1, rowBuff1.data(), ncols, 1, GDT_Float32, 0, 0) != CE_None ||

@@ -23,7 +23,7 @@ BEGIN_RCPP
 END_RCPP
 }
 // doAccost
-NumericMatrix doAccost(NumericVector x, NumericVector y, size_t nrows, size_t ncols, size_t nblocks, size_t directions, float xres, float yres, float xmin, float ymax, float nodataval, bool isLatLon, bool wrapX, bool wrapY);
+NumericMatrix doAccost(NumericVector x, NumericVector y, size_t nrows, size_t ncols, size_t nblocks, size_t directions, double xres, double yres, double xmin, double ymax, float nodataval, bool isLatLon, bool wrapX, bool wrapY);
 RcppExport SEXP _rtravelcost_doAccost(SEXP xSEXP, SEXP ySEXP, SEXP nrowsSEXP, SEXP ncolsSEXP, SEXP nblocksSEXP, SEXP directionsSEXP, SEXP xresSEXP, SEXP yresSEXP, SEXP xminSEXP, SEXP ymaxSEXP, SEXP nodatavalSEXP, SEXP isLatLonSEXP, SEXP wrapXSEXP, SEXP wrapYSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
@@ -34,10 +34,10 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< size_t >::type ncols(ncolsSEXP);
     Rcpp::traits::input_parameter< size_t >::type nblocks(nblocksSEXP);
     Rcpp::traits::input_parameter< size_t >::type directions(directionsSEXP);
-    Rcpp::traits::input_parameter< float >::type xres(xresSEXP);
-    Rcpp::traits::input_parameter< float >::type yres(yresSEXP);
-    Rcpp::traits::input_parameter< float >::type xmin(xminSEXP);
-    Rcpp::traits::input_parameter< float >::type ymax(ymaxSEXP);
+    Rcpp::traits::input_parameter< double >::type xres(xresSEXP);
+    Rcpp::traits::input_parameter< double >::type yres(yresSEXP);
+    Rcpp::traits::input_parameter< double >::type xmin(xminSEXP);
+    Rcpp::traits::input_parameter< double >::type ymax(ymaxSEXP);
     Rcpp::traits::input_parameter< float >::type nodataval(nodatavalSEXP);
     Rcpp::traits::input_parameter< bool >::type isLatLon(isLatLonSEXP);
     Rcpp::traits::input_parameter< bool >::type wrapX(wrapXSEXP);

@@ -25,28 +25,29 @@ struct Point {
 };
 
 struct States {
-  std::vector<float> costs;
+  std::vector<double> costs;  // accumulated in double; written to files as Float32
   std::vector<int32_t> sources;  // zone: id of the cheapest target (signed, may be 0 or negative)
   // One byte per cell, not std::vector<bool>: each byte is a separate memory location, so threads
   // marking cells of neighbouring tiles do not race. vector<bool> packs cells into shared bits.
   std::vector<uint8_t> visited;
   std::vector<Move> moves;
-  std::vector<std::vector<float>> dist;
-  States(std::vector<float> costs, std::vector<int32_t> sources,
-         std::vector<uint8_t> visited, std::vector<Move> moves, std::vector<std::vector<float>> dist)
+  std::vector<std::vector<double>> dist;
+  States(std::vector<double> costs, std::vector<int32_t> sources,
+         std::vector<uint8_t> visited, std::vector<Move> moves, std::vector<std::vector<double>> dist)
     : costs(costs), sources(sources), visited(visited), moves(moves), dist(dist) {}
-  States() : costs(std::vector<float>(0)),
+  States() : costs(std::vector<double>(0)),
   sources(std::vector<int32_t>(0)), visited(std::vector<uint8_t>(0)),
-  moves(std::vector<Move>(0)), dist(std::vector<std::vector<float>>(0, std::vector<float>(0))) {}
+  moves(std::vector<Move>(0)), dist(std::vector<std::vector<double>>(0, std::vector<double>(0))) {}
   ~States() {}
 };
 
 struct Options {
   size_t nrows, ncols;
   int xblocksize, yblocksize, directions;
-  float xres, yres, xmin, ymax, nodataval;
+  double xres, yres, xmin, ymax;  // grid geometry in double: float loses precision on large coordinates
+  float nodataval;
   bool isLatLon, rollX, rollY;
-  Options(size_t nrows, size_t ncols, int xblocksize, int yblocksize, int directions, float xres, float yres, float xmin, float ymax, float nodataval, bool isLatLon, bool rollX, bool rollY)
+  Options(size_t nrows, size_t ncols, int xblocksize, int yblocksize, int directions, double xres, double yres, double xmin, double ymax, float nodataval, bool isLatLon, bool rollX, bool rollY)
     : nrows(nrows), ncols(ncols), xblocksize(xblocksize), yblocksize(yblocksize), directions(directions), xres(xres), yres(yres), xmin(xmin), ymax(ymax), nodataval(nodataval), isLatLon(isLatLon), rollX(rollX), rollY(rollY) {}
 
 };

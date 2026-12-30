@@ -22,7 +22,6 @@ test_that("repeated tiled runs are deterministic", {
 })
 
 test_that("tiled runs equal the single-tile run for 16+ neighbours", {
-  skip("Known issue C5: tiling misses 2- and 3-cell moves across tile seams (474/3600 cells differ for 32 directions)")
   case <- random_case(60, 60, n_targets = 6, seed = 7)
   for (dirs in c(16, 20, 24, 32)) {
     single <- run_accost(case$friction, case$targets, directions = dirs, nblocks = 1)
@@ -31,4 +30,24 @@ test_that("tiled runs equal the single-tile run for 16+ neighbours", {
     expect_equal(tiled$cost, single$cost, tolerance = 1e-6, label = lbl)
     expect_equal(tiled$zone, single$zone, label = lbl)
   }
+})
+
+test_that("tiled runs equal the single-tile run with wrapping", {
+  case <- random_case(60, 60, n_targets = 6, seed = 5)
+  for (dirs in c(8, 32)) {
+    single <- run_accost(case$friction, case$targets, directions = dirs, nblocks = 1, rollX = TRUE, rollY = TRUE)
+    tiled <- run_accost(case$friction, case$targets, directions = dirs, nblocks = 4, rollX = TRUE, rollY = TRUE)
+    lbl <- paste0("directions = ", dirs, ", nblocks = 4, wrapped")
+    expect_equal(tiled$cost, single$cost, tolerance = 1e-6, label = lbl)
+    expect_equal(tiled$zone, single$zone, label = lbl)
+  }
+})
+
+test_that("a target with id 0 spreads across tile seams", {
+  friction <- matrix(1, 4, 4)
+  targets <- matrix(NA, 4, 4); targets[1, 1] <- 0
+  single <- run_accost(friction, targets, directions = 8, nblocks = 1)
+  tiled <- run_accost(friction, targets, directions = 8, nblocks = 2)
+  expect_equal(tiled$cost, single$cost, tolerance = 1e-6)
+  expect_true(all(tiled$zone == 0))
 })

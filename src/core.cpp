@@ -286,42 +286,31 @@ States accost(std::vector<float>& data, vector<Point>& points, Options& opts) {
   for_each(threads.begin(), threads.end(), [](thread& x) {x.join(); });
 
   if (nblocks > 1) {
+    // Merge phase. In the parallel phase every move that leaves its tile (or wraps around the grid)
+    // was skipped. Such a move starts at most `reach` cells from a tile seam or a wrapped edge, so
+    // seeding every reached cell in those bands relaxes all skipped moves. Cells whose cost then
+    // improves are pushed again, so the corrections spread as far as they need to.
+    long long reach = 0;
+    for (const Move& m : states.moves) {
+      reach = std::max(reach, (long long)std::max(std::abs(m.x), std::abs(m.y)));
+    }
+    const long long nrows = (long long)opts.nrows, ncols = (long long)opts.ncols;
+    std::vector<uint8_t> seedRow(opts.nrows, 0), seedCol(opts.ncols, 0);
+    auto markBand = [](std::vector<uint8_t>& band, long long from, long long to) {
+      for (long long k = std::max(0LL, from); k < std::min((long long)band.size(), to); k++) band[k] = 1;
+    };
+    for (long long seam = (long long)row_size; seam < nrows; seam += row_size) markBand(seedRow, seam - reach, seam + reach);
+    for (long long seam = (long long)col_size; seam < ncols; seam += col_size) markBand(seedCol, seam - reach, seam + reach);
+    if (opts.rollY) { markBand(seedRow, 0, reach); markBand(seedRow, nrows - reach, nrows); }
+    if (opts.rollX) { markBand(seedCol, 0, reach); markBand(seedCol, ncols - reach, ncols); }
+
     Heap heap;
-    for (size_t row = row_size - 1; row < opts.nrows - 1; row += row_size) {
-      size_t row_index = row * opts.ncols;
-      for (size_t col = 0; col < opts.ncols; col++) {
-        size_t index = row_index + col;
-        if (states.sources[index] > 0) heap.emplace(Cell{ col, row, index, states.costs[index] });
-        index += opts.ncols;
-        if (states.sources[index] > 0) heap.emplace(Cell{ col, row + 1, index, states.costs[index] });
-      }
-    }
-
     for (size_t row = 0; row < opts.nrows; row++) {
-      size_t row_index = row * opts.ncols;
-      for (size_t col = col_size - 1; col < opts.ncols - 1; col += col_size) {
-        size_t index = row_index + col;
-        if (states.sources[index] > 0) heap.emplace(Cell{ col, row, index, states.costs[index] });
-        index++;
-        if (states.sources[index] > 0) heap.emplace(Cell{ col + 1, row, index, states.costs[index] });
-      }
-    }
-
-    if (opts.rollX) {
-      for (size_t col = 0; col < opts.ncols; col += opts.ncols - 1) {
-        for (size_t row = 0; row < opts.nrows; row++) {
-          size_t index = row * opts.ncols + col;
-          if (states.sources[index] > 0) heap.emplace(Cell{ col, row, index, states.costs[index] });
-        }
-      }
-    }
-
-    if (opts.rollY) {
       for (size_t col = 0; col < opts.ncols; col++) {
-        for (size_t row = 0; row < opts.nrows; row += opts.nrows - 1) {
-          size_t index = row * opts.ncols + col;
-          if (states.sources[index] > 0) heap.emplace(Cell{ col, row, index, states.costs[index] });
-        }
+        if (!seedRow[row] && !seedCol[col]) continue;
+        size_t index = row * opts.ncols + col;
+        // Seed every reached cell, including targets whatever their id (0 and negative ids too)
+        if (states.costs[index] >= 0) heap.emplace(Cell{ col, row, index, states.costs[index] });
       }
     }
     states.visited.clear();

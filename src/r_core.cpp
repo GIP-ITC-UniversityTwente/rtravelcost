@@ -1,4 +1,5 @@
 #include "core.h"
+#include <memory>
 
 using namespace Rcpp;
 using namespace std;
@@ -97,6 +98,12 @@ NumericMatrix doAccost(
   return res;
 }
 
+// Closes a GDAL dataset when it goes out of scope, including when Rcpp::stop unwinds the stack.
+struct GDALDatasetCloser {
+  void operator()(GDALDataset* ds) const { if (ds != NULL) GDALClose((GDALDatasetH)ds); }
+};
+typedef std::unique_ptr<GDALDataset, GDALDatasetCloser> DatasetPtr;
+
 // [[Rcpp::export]]
 void do_Accosts(
   std::string srcFilename, std::string sourceLayer, size_t directions, size_t nblocks,
@@ -106,36 +113,36 @@ void do_Accosts(
   options opts(directions, nblocks, nblocks, rollX, rollY, outputpath1, outputpath2, field, format);
 
   CPLPushErrorHandler(CPLQuietErrorHandler);
+  // Idempotent. Never call GDALDestroyDriverManager(): it would tear down GDAL for every
+  // other package in the R session that shares the same libgdal (sf, terra, ...).
   GDALAllRegister();
 
-  GDALDataset *frictionDs, *layerDs, *rasterizeDs;
-
-  frictionDs = (GDALDataset*)GDALOpen(srcFilename.c_str(), GA_ReadOnly);
-  if (frictionDs == NULL)
+  DatasetPtr frictionDs((GDALDataset*)GDALOpen(srcFilename.c_str(), GA_ReadOnly));
+  if (!frictionDs)
   {
-    Rcpp::Rcout << "Invalid format or path for the dataset  " <<  srcFilename.c_str() << std::endl;
-    Rcpp::stop("Creation failed.\n");
+    Rcpp::stop("Invalid format or path for the friction dataset: %s", srcFilename);
   }
 
-  layerDs = (GDALDataset*)GDALOpen(sourceLayer.c_str(), GA_ReadOnly);
-  if (layerDs == NULL)
+  DatasetPtr layerDs((GDALDataset*)GDALOpen(sourceLayer.c_str(), GA_ReadOnly));
+  if (!layerDs)
   {
-    layerDs = (GDALDataset*)GDALOpenEx(sourceLayer.c_str(), GDAL_OF_VECTOR, NULL, NULL, NULL);
-    if (layerDs == NULL)
+    layerDs.reset((GDALDataset*)GDALOpenEx(sourceLayer.c_str(), GDAL_OF_VECTOR, NULL, NULL, NULL));
+    if (!layerDs)
     {
-      Rcpp::Rcout << "Invalid format or path for the dataset  " <<  sourceLayer.c_str() << std::endl;
-      Rcpp::stop("Creation failed.\n");
+      Rcpp::stop("Invalid format or path for the target dataset: %s", sourceLayer);
     }
 
     GDALDriver* poDriver;
     poDriver = GetGDALDriverManager()->GetDriverByName("Mem");
     if (poDriver == NULL) {
-      fprintf(stderr, "Error allocating memory");
-      exit(EXIT_FAILURE);
+      Rcpp::stop("GDAL in-memory driver is not available.");
     }
 
-    rasterizeDs = poDriver->Create("",
-                                   frictionDs->GetRasterXSize(), frictionDs->GetRasterYSize(), 1, GDT_Float32, NULL);
+    DatasetPtr rasterizeDs(poDriver->Create("",
+                                   frictionDs->GetRasterXSize(), frictionDs->GetRasterYSize(), 1, GDT_Float32, NULL));
+    if (!rasterizeDs) {
+      Rcpp::stop("Cannot allocate the in-memory raster for rasterizing the targets.");
+    }
     double adfGeoTransform[6];
     if (frictionDs->GetGeoTransform(adfGeoTransform) == CE_None) {
     }
@@ -154,14 +161,10 @@ void do_Accosts(
     char** options = nullptr;
     options = CSLSetNameValue(options, "ATTRIBUTE",field.c_str());
 
-    GDALRasterizeLayers(rasterizeDs, 1, bands, layerDs->GetLayerCount(), pahLayers, NULL, NULL, burn_values_list, options, NULL, NULL);
-    writeRaster(frictionDs, rasterizeDs, opts);
+    GDALRasterizeLayers(rasterizeDs.get(), 1, bands, layerDs->GetLayerCount(), pahLayers, NULL, NULL, burn_values_list, options, NULL, NULL);
     CPLFree(burn_values_list);
-    if (rasterizeDs != NULL) GDALClose((GDALDatasetH)rasterizeDs);
+    writeRaster(frictionDs.get(), rasterizeDs.get(), opts);
   }else{
-    writeRaster(frictionDs, layerDs, opts);
-    if (layerDs != NULL) GDALClose((GDALDatasetH)layerDs);
-    if (frictionDs != NULL)  GDALClose((GDALDatasetH)frictionDs);
+    writeRaster(frictionDs.get(), layerDs.get(), opts);
   }
-  GDALDestroyDriverManager();
 }

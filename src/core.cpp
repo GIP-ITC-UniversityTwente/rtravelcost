@@ -165,15 +165,15 @@ void calcCost(size_t xoff, size_t yoff, size_t width, size_t height, std::vector
 }
 
 States accost(std::vector<float>& data, vector<Point>& points, Options& opts) {
-  // Exit if invalid block size
-  if (opts.ncols % opts.xblocksize) {
-    fprintf(stderr, "Invalid number of x blocksize %d", opts.xblocksize);
-    exit(EXIT_FAILURE);
+  // Validate block counts: raise an R error, never terminate the R session
+  if (opts.xblocksize < 1 || opts.yblocksize < 1) {
+    Rcpp::stop("nblocks must be at least 1 (got %d).", opts.xblocksize);
   }
-
+  if (opts.ncols % opts.xblocksize) {
+    Rcpp::stop("nblocks (%d) must divide the number of columns (%d).", opts.xblocksize, (int)opts.ncols);
+  }
   if (opts.nrows % opts.yblocksize) {
-    fprintf(stderr, "Invalid number of y blocksize %d", opts.yblocksize);
-    exit(EXIT_FAILURE);
+    Rcpp::stop("nblocks (%d) must divide the number of rows (%d).", opts.yblocksize, (int)opts.nrows);
   }
   size_t size = opts.nrows * opts.ncols;
 
@@ -243,8 +243,7 @@ States accost(std::vector<float>& data, vector<Point>& points, Options& opts) {
                      {3, 2}, {3, 1}, {3, -1}, {3, -2}, {2, -3}, {1, -3}, {-1, -3}, {-2, -3}};
     break;
   default:
-    fprintf(stderr, "Invalid number of directions %d.", opts.directions);
-  exit(EXIT_FAILURE);
+    Rcpp::stop("directions must be one of 4, 8, 16, 20, 24, 32 (got %d).", opts.directions);
   }
 
   states.dist.resize(opts.nrows, std::vector<float>(opts.directions));
@@ -429,10 +428,12 @@ void writeRaster(GDALDataset* poDataset, GDALDataset* srcDataset, options opts)
   if (opts.format.c_str() != NULL){
     poDriver = GetGDALDriverManager()->GetDriverByName(opts.format.c_str());
     if (poDriver == NULL){
-      fprintf(stderr, "Wrong output format! %s", opts.format.c_str());
-      exit(EXIT_FAILURE);
+      Rcpp::stop("Unknown output format: '%s'.", opts.format);
     }
   }
+
+  // Compute before creating any output, so invalid arguments fail without touching the disk
+  States states = accost(ref(indata), ref(points), ref(options));
 
   string str(poDriver->GetMetadataItem(GDAL_DMD_EXTENSIONS));
   vector<string> exts = split(str, " ");
@@ -449,6 +450,9 @@ void writeRaster(GDALDataset* poDataset, GDALDataset* srcDataset, options opts)
   }
 
   dstDstDS1 = poDriver->Create(outFilename1.c_str(), ncols, nrows, 1, GDT_Float32, papszOptions);
+  if (dstDstDS1 == NULL) {
+    Rcpp::stop("Cannot create output file '%s'.", outFilename1);
+  }
   dstDstDS1->SetGeoTransform(adfGeoTransform);
   dstDstDS1->SetProjection(poDataset->GetProjectionRef());
   GDALRasterBand* dstBand1;
@@ -457,13 +461,16 @@ void writeRaster(GDALDataset* poDataset, GDALDataset* srcDataset, options opts)
 
   GDALDataset* dstDstDS2;
   dstDstDS2 = poDriver->Create(outFilename2.c_str(), ncols, nrows, 1, GDT_Int32, papszOptions);
+  if (dstDstDS2 == NULL) {
+    GDALClose((GDALDatasetH)dstDstDS1);
+    Rcpp::stop("Cannot create output file '%s'.", outFilename2);
+  }
   dstDstDS2->SetGeoTransform(adfGeoTransform);
   dstDstDS2->SetProjection(poDataset->GetProjectionRef());
   GDALRasterBand* dstBand2;
   dstBand2 = dstDstDS2->GetRasterBand(1);
   dstBand2->SetNoDataValue(-9999);
 
-  States states = accost(ref(indata), ref(points), ref(options));
   float* rowBuff1 = (float*)CPLMalloc(sizeof(float) * ncols);
   int* rowBuff2 = (int*)CPLMalloc(sizeof(int) * ncols);
 

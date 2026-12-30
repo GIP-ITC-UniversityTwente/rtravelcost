@@ -101,7 +101,7 @@ with `terra` objects or files: `raster` is no longer developed.
 | `x` | The friction: a single-layer `SpatRaster`, a `RasterLayer`, or a raster file path. |
 | `y` | The targets: a raster with the grid of `x`, or vector data (`SpatVector`, `sf` or a vector file path). |
 | `directions` | Neighbours per cell: 4, 8 (default), 16, 20, 24 or 32. More neighbours give paths closer to straight lines but take longer. |
-| `nblocks` | Split the raster into `nblocks` × `nblocks` tiles computed in parallel. Must divide the number of rows and of columns. Default 1. |
+| `nblocks` | Split the raster into `nblocks` × `nblocks` tiles computed in parallel, on at most as many threads as the machine runs at once. At most the number of rows and of columns. Default 1. |
 | `rollX` | `TRUE` to connect the east and west edges, for a global raster. |
 | `rollY` | `TRUE` to let paths cross the north and south edges as they cross a pole, continuing on the opposite meridian, for a global raster. |
 | `field` | For vector targets: the numeric attribute that holds the target ids. |

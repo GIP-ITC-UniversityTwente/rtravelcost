@@ -86,17 +86,14 @@ IntegerVector getNoDataCells(
 }
 
 
+// Returns a list of two vectors, cost (double) and target (integer), with NA where a cell is a
+// barrier or cannot reach a target.
 // [[Rcpp::export]]
-NumericMatrix doAccost(
+List doAccost(
   NumericVector  x, NumericVector y, size_t nrows, size_t ncols,
   size_t nblocks, size_t directions, double xres, double yres, double xmin, double ymax, float nodataval,
   bool isLatLon, bool wrapX, bool wrapY
 ) {
-  /*int nr = y.nrow();
-  vector<Point> points(nr);
-  for( size_t i=0; i<nr; i++) {
-    points[i] = Point(int(y(i, 0)), int(y(i, 1)), int(y(i, 2)));
-  }*/
 
   // accost indexes both vectors as nrows x ncols grids: a size mismatch would read past their end
   if ((double)x.size() != (double)nrows * (double)ncols) {
@@ -110,22 +107,25 @@ NumericMatrix doAccost(
   std::vector<float> data =  replaceNA(x, nodataval);
 
   Options opts(nrows, ncols, nblocks, nblocks, directions, xres, yres, xmin, ymax, nodataval, isLatLon, wrapX, wrapY);
-  size_t size = x.size();
-  NumericMatrix res(2, size);
+  const size_t size = x.size();
 
   States states = accost(ref(data), ref(points), ref(opts));
+  // Free the inputs before allocating the results, to lower the peak memory use
+  std::vector<float>().swap(data);
+  std::vector<Point>().swap(points);
 
+  NumericVector cost(size);
+  IntegerVector target(size);  // ids are Int32
   for (size_t i = 0; i < size; i++) {
-    double cost = states.costs[i];
-    if (cost < 0) {  // -1 nodata, -2 unreachable
-      res(0, i) = NA_REAL;
-      res(1, i) = NA_REAL;
-    }else{
-      res(0, i) = cost;
-      res(1, i) = states.sources[i];
+    if (states.costs[i] < 0) {  // -1 nodata, -2 unreachable
+      cost[i] = NA_REAL;
+      target[i] = NA_INTEGER;
+    } else {
+      cost[i] = states.costs[i];
+      target[i] = states.sources[i];
     }
   }
-  return res;
+  return List::create(Named("cost") = cost, Named("target") = target);
 }
 
 // [[Rcpp::export]]
@@ -219,8 +219,9 @@ void do_Accosts(
     if (rasterizeErr != CE_None) {
       Rcpp::stop("Rasterizing the target layer failed.%s", gdalErrorDetail());
     }
-    writeRaster(frictionDs.get(), rasterizeDs.get(), opts);
+    layerDs.reset();  // the vector data is burned in: close it before the search
+    writeRaster(frictionDs.get(), std::move(rasterizeDs), opts);
   }else{
-    writeRaster(frictionDs.get(), layerDs.get(), opts);
+    writeRaster(frictionDs.get(), std::move(layerDs), opts);
   }
 }

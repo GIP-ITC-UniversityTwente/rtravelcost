@@ -51,6 +51,6 @@ test_that("rollY crosses the pole with the true distance", {
   targets <- matrix(NA, 3, 4); targets[1, 1] <- 1
   r <- doAccost(as.vector(t(friction)), as.vector(t(targets)), 3, 4, 1, 4, 90, -1, -180, 90, -9999,
                 TRUE, TRUE, TRUE)
-  cost <- matrix(r[1, ], 3, byrow = TRUE)
+  cost <- matrix(r$cost, 3, byrow = TRUE)
   expect_equal(cost[1, 3], 2 * meridian_arc(89.5, 90), tolerance = 1e-9)
 })

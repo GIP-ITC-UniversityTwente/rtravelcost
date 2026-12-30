@@ -34,7 +34,7 @@ BEGIN_RCPP
 END_RCPP
 }
 // doAccost
-NumericMatrix doAccost(NumericVector x, NumericVector y, size_t nrows, size_t ncols, size_t nblocks, size_t directions, double xres, double yres, double xmin, double ymax, float nodataval, bool isLatLon, bool wrapX, bool wrapY);
+List doAccost(NumericVector x, NumericVector y, size_t nrows, size_t ncols, size_t nblocks, size_t directions, double xres, double yres, double xmin, double ymax, float nodataval, bool isLatLon, bool wrapX, bool wrapY);
 RcppExport SEXP _rtravelcost_doAccost(SEXP xSEXP, SEXP ySEXP, SEXP nrowsSEXP, SEXP ncolsSEXP, SEXP nblocksSEXP, SEXP directionsSEXP, SEXP xresSEXP, SEXP yresSEXP, SEXP xminSEXP, SEXP ymaxSEXP, SEXP nodatavalSEXP, SEXP isLatLonSEXP, SEXP wrapXSEXP, SEXP wrapYSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;

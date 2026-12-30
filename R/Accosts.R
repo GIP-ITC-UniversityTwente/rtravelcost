@@ -35,8 +35,9 @@
 #' @param directions The number of neighbours each cell connects to: 4, 8, 16, 20, 24 or 32. More
 #'   neighbours give paths closer to straight lines, at a higher cost in time.
 #' @param nblocks The number of tiles in each direction: the raster is split into
-#'   `nblocks * nblocks` tiles computed in parallel, one thread each. It must divide both the number
-#'   of rows and the number of columns. The result does not depend on `nblocks`.
+#'   `nblocks * nblocks` tiles of nearly equal size, computed in parallel on up to as many threads as
+#'   the machine runs at once. At most the number of rows and of columns. The result does not depend
+#'   on `nblocks`.
 #' @param rollX `TRUE` to connect the east and west edges of the raster. Use it for a global
 #'   raster.
 #' @param rollY `TRUE` to let paths cross the north and south edges as they cross a pole: a step
@@ -90,10 +91,9 @@
 #' result2 <- accosts(friction, points, field = "id")
 #' all.equal(terra::values(result), terra::values(result2))
 #'
-#' # On 4 threads (2 x 2 tiles need an even number of rows and columns)
-#' friction2 <- terra::disagg(friction, 2)
-#' targets2 <- terra::disagg(targets, 2)
-#' result3 <- accosts(friction2, targets2, directions = 16, nblocks = 2)
+#' # In parallel, as 3 x 3 tiles: the same result
+#' result3 <- accosts(friction, targets, directions = 8, nblocks = 3)
+#' all.equal(terra::values(result), terra::values(result3))
 #'
 #' # raster objects work too, and return a RasterStack
 #' result4 <- accosts(raster::raster(friction), raster::raster(targets))
@@ -216,9 +216,7 @@ setMethod("accosts",
                      directions, terra::xres(x), -terra::yres(x), terra::xmin(x), terra::ymax(x), -9999.0,
                      nzchar(terra::crs(x)) && isTRUE(terra::is.lonlat(x, perhaps = FALSE, warn = FALSE)),
                      as.logical(rollX), as.logical(rollY))
-  out <- terra::rast(x, nlyrs = 2, names = c("cost", "target"))
-  terra::values(out) <- t(result)
-  out
+  c(terra::rast(x, names = "cost", vals = result$cost), terra::rast(x, names = "target", vals = result$target))
 }
 
 #' @rdname accosts
@@ -268,10 +266,10 @@ setMethod("accosts",
 
   # Create a rasterstack
   c1 <- as(x, 'RasterLayer')
-  c1 <- setValues(c1, result[1,])
+  c1 <- setValues(c1, result$cost)
 
   c2 <- as(x, 'RasterLayer')
-  c2 <- setValues(c2, result[2,])
+  c2 <- setValues(c2, result$target)
 
   return(raster::stack(c1, c2))
 }

@@ -10,6 +10,7 @@ using namespace std;
 #include <string>
 #include <sstream>
 #include <algorithm>
+#include <atomic>
 #include <iterator>
 #include <limits>
 
@@ -21,13 +22,12 @@ constexpr double WGS84_B = WGS84_A * (1.0 - WGS84_F);   // semi-minor axis (m)
 constexpr double DEG_TO_RAD = M_PI / 180.0;
 
 struct Cell {
-  size_t x, y;
-  size_t index;
+  // 16 bytes: the heap can hold millions of cells (every target cell is seeded). GDAL raster sizes
+  // are int, so 32-bit coordinates suffice; the cell index is y * ncols + x.
+  uint32_t x, y;
   double cost;
-  Cell() : x(0), y(0), index(0), cost(-1) {}
-  Cell(size_t x, size_t y, size_t index, double cost)
-    : x(x), y(y), index(index), cost(cost) {}
-  ~Cell() {}
+  Cell() : x(0), y(0), cost(-1) {}
+  Cell(size_t x, size_t y, double cost) : x((uint32_t)x), y((uint32_t)y), cost(cost) {}
 };
 
 using Heap = priority_queue<Cell>;
@@ -98,11 +98,12 @@ void calcCost(size_t xoff, size_t yoff, size_t width, size_t height, std::vector
   while (!heap.empty()) {
     Cell cell = heap.top();
     heap.pop();
-    if (states.visited[cell.index]) continue;
-    states.visited[cell.index] = true;
+    const size_t cellIndex = (size_t)cell.y * opts.ncols + cell.x;
+    if (states.visited[cellIndex]) continue;
+    states.visited[cellIndex] = true;
 
-    const double val = data[cell.index];
-    int32_t source = states.sources[cell.index];
+    const double val = data[cellIndex];
+    int32_t source = states.sources[cellIndex];
 
     for (int i = 0; i < opts.directions; i++) {
       Move& m = states.moves[i];
@@ -139,7 +140,7 @@ void calcCost(size_t xoff, size_t yoff, size_t width, size_t height, std::vector
       if (neighborcost < -1 || sum < neighborcost) {
         states.costs[index] = sum;
         states.sources[index] = source;
-        heap.emplace(Cell{ x, y, index, sum });
+        heap.emplace(Cell{ x, y, sum });
       }
     }
   }
@@ -150,11 +151,9 @@ States accost(std::vector<float>& data, vector<Point>& points, Options& opts) {
   if (opts.xblocksize < 1 || opts.yblocksize < 1) {
     Rcpp::stop("nblocks must be at least 1 (got %d).", opts.xblocksize);
   }
-  if (opts.ncols % opts.xblocksize) {
-    Rcpp::stop("nblocks (%d) must divide the number of columns (%d).", opts.xblocksize, (int)opts.ncols);
-  }
-  if (opts.nrows % opts.yblocksize) {
-    Rcpp::stop("nblocks (%d) must divide the number of rows (%d).", opts.yblocksize, (int)opts.nrows);
+  if ((size_t)opts.xblocksize > opts.ncols || (size_t)opts.yblocksize > opts.nrows) {
+    Rcpp::stop("nblocks (%d) cannot exceed the number of rows (%d) or of columns (%d).",
+               std::max(opts.xblocksize, opts.yblocksize), (int)opts.nrows, (int)opts.ncols);
   }
   if (points.empty()) {
     Rcpp::stop("No targets: the targets contain no target cell inside the friction grid.");
@@ -166,10 +165,18 @@ States accost(std::vector<float>& data, vector<Point>& points, Options& opts) {
   states.sources.resize(size);
   states.visited.resize(size, false);
 
-  // Calculate block sizes
-  size_t row_size = opts.nrows / opts.yblocksize;
-  size_t col_size = opts.ncols / opts.xblocksize;
-  size_t nblocks = opts.xblocksize * opts.yblocksize;
+  // Tiles: nx x ny of them. Tile k spans columns colStart[k] to colStart[k + 1] - 1 (rows likewise);
+  // sizes differ by at most one cell, so nblocks need not divide the grid.
+  const size_t nx = (size_t)opts.xblocksize, ny = (size_t)opts.yblocksize;
+  const size_t nblocks = nx * ny;
+  std::vector<size_t> colStart(nx + 1), rowStart(ny + 1);
+  for (size_t k = 0; k <= nx; k++) colStart[k] = k * opts.ncols / nx;
+  for (size_t k = 0; k <= ny; k++) rowStart[k] = k * opts.nrows / ny;
+  auto tileOf = [&](size_t col, size_t row) {
+    const size_t tx = std::upper_bound(colStart.begin(), colStart.end(), col) - colStart.begin() - 1;
+    const size_t ty = std::upper_bound(rowStart.begin(), rowStart.end(), row) - rowStart.begin() - 1;
+    return ty * nx + tx;
+  };
 
   for (size_t i = 0; i < size; i++) {
     if (data[i] == opts.nodataval) {
@@ -189,13 +196,7 @@ States accost(std::vector<float>& data, vector<Point>& points, Options& opts) {
     states.costs[index] = 0;
     states.sources[index] = points[i].id;
     states.visited[index] = false;
-    if (nblocks == 1) {
-      heaps[0].emplace(Cell{ points[i].x, points[i].y, index, 0 });
-    }
-    else {
-      size_t h = points[i].y / row_size * opts.xblocksize + points[i].x / col_size;
-      heaps[h].emplace(Cell{ points[i].x, points[i].y, index, 0 });
-    }
+    heaps[tileOf(col, row)].emplace(Cell{ col, row, 0 });
   }
 
   states.moves.resize(opts.directions);
@@ -257,17 +258,25 @@ States accost(std::vector<float>& data, vector<Point>& points, Options& opts) {
     }
   }
 
-  std::vector<thread> threads(nblocks);
-
-  int t = 0;
-  for (int i = 0; i < opts.xblocksize; i++) {
-    int row = i * row_size;
-    for (int j = 0; j < opts.yblocksize; j++) {
-      threads[t] = thread(calcCost, j * col_size, row, col_size, row_size, ref(data), ref(states), ref(heaps[i * opts.xblocksize + j]), ref(opts));
-      t++;
+  // Parallel phase: tiles are independent (moves that leave a tile are left to the merge phase), so
+  // any number of threads can take them in any order. Use no more threads than the hardware runs.
+  // calcCost makes no R calls, which must not happen off the main thread.
+  std::atomic<size_t> nextTile(0);
+  auto worker = [&]() {
+    for (size_t t = nextTile++; t < nblocks; t = nextTile++) {
+      const size_t tx = t % nx, ty = t / nx;
+      calcCost(colStart[tx], rowStart[ty], colStart[tx + 1] - colStart[tx], rowStart[ty + 1] - rowStart[ty],
+               data, states, heaps[t], opts);
     }
+  };
+  const size_t nthreads = std::min(nblocks, (size_t)std::max(1u, std::thread::hardware_concurrency()));
+  if (nthreads == 1) {
+    worker();
+  } else {
+    std::vector<thread> threads;
+    for (size_t k = 0; k < nthreads; k++) threads.emplace_back(worker);
+    for (thread& th : threads) th.join();
   }
-  for_each(threads.begin(), threads.end(), [](thread& x) {x.join(); });
 
   if (nblocks > 1) {
     // Merge phase. In the parallel phase every move that leaves its tile (or wraps around the grid)
@@ -283,8 +292,8 @@ States accost(std::vector<float>& data, vector<Point>& points, Options& opts) {
     auto markBand = [](std::vector<uint8_t>& band, long long from, long long to) {
       for (long long k = std::max(0LL, from); k < std::min((long long)band.size(), to); k++) band[k] = 1;
     };
-    for (long long seam = (long long)row_size; seam < nrows; seam += row_size) markBand(seedRow, seam - reach, seam + reach);
-    for (long long seam = (long long)col_size; seam < ncols; seam += col_size) markBand(seedCol, seam - reach, seam + reach);
+    for (size_t k = 1; k < ny; k++) markBand(seedRow, (long long)rowStart[k] - reach, (long long)rowStart[k] + reach);
+    for (size_t k = 1; k < nx; k++) markBand(seedCol, (long long)colStart[k] - reach, (long long)colStart[k] + reach);
     if (opts.rollY) { markBand(seedRow, 0, reach); markBand(seedRow, nrows - reach, nrows); }
     if (opts.rollX) { markBand(seedCol, 0, reach); markBand(seedCol, ncols - reach, ncols); }
 
@@ -294,22 +303,22 @@ States accost(std::vector<float>& data, vector<Point>& points, Options& opts) {
         if (!seedRow[row] && !seedCol[col]) continue;
         size_t index = row * opts.ncols + col;
         // Seed every reached cell, including targets whatever their id (0 and negative ids too)
-        if (states.costs[index] >= 0) heap.emplace(Cell{ col, row, index, states.costs[index] });
+        if (states.costs[index] >= 0) heap.emplace(Cell{ col, row, states.costs[index] });
       }
     }
     states.visited.clear();
     states.visited.resize(size, false);
     calcCost(0, 0, opts.ncols, opts.nrows, ref(data), ref(states), heap, opts);
   }
-  //states.costs.clear();
-  //states.sources.clear();
-  states.visited.clear();
-  states.dist.clear();
-  states.moves.clear();
+  // Only costs and sources are returned: free the rest now (clear() would keep the memory)
+  std::vector<uint8_t>().swap(states.visited);
+  std::vector<std::vector<double>>().swap(states.dist);
+  std::vector<Move>().swap(states.moves);
   return states;
 }
 
-void writeRaster(GDALDataset* poDataset, GDALDataset* srcDataset, options opts)
+// Takes ownership of the target dataset, to close it as soon as its target cells are read.
+void writeRaster(GDALDataset* poDataset, DatasetPtr srcDataset, options opts)
 {
   // Validate the outputs first, so a bad path or format fails before anything is read or computed
   if (opts.filename1.empty() || opts.filename2.empty()) {
@@ -432,10 +441,14 @@ void writeRaster(GDALDataset* poDataset, GDALDataset* srcDataset, options opts)
                "Set its nodata value to the background value (for example 0).", (double)(nrows * ncols));
   }
 
+  srcDataset.reset();  // the targets are in `points` now; a rasterized vector is 8 bytes per cell
+
   Options options(nrows, ncols, opts.xblocksize, opts.yblocksize, opts.directions, xres, yres, xmin, ymax, nodataval, isLatLon, opts.rollX, opts.rollY);
 
   // Compute before creating any output, so invalid arguments fail without touching the disk
   States states = accost(ref(indata), ref(points), ref(options));
+  std::vector<float>().swap(indata);   // free the friction and the targets before writing
+  std::vector<Point>().swap(points);
 
   const string& outFilename1 = opts.filename1;
   const string& outFilename2 = opts.filename2;

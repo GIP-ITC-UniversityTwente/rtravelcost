@@ -7,8 +7,8 @@ run_accost <- function(friction, targets, directions = 8, nblocks = 1, res = 1,
                        rollX = FALSE, rollY = FALSE) {
   r <- doAccost(as.vector(t(friction)), as.vector(t(targets)), nrow(friction), ncol(friction),
                 nblocks, directions, res, -res, xmin, ymax, -9999, latlon, rollX, rollY)
-  list(cost = matrix(r[1, ], nrow(friction), byrow = TRUE),
-       zone = matrix(r[2, ], nrow(friction), byrow = TRUE))
+  list(cost = matrix(r$cost, nrow(friction), byrow = TRUE),
+       zone = matrix(as.numeric(r$target), nrow(friction), byrow = TRUE))
 }
 
 # Neighbourhoods as (dx, dy) offsets, identical to the tables in src/core.cpp.

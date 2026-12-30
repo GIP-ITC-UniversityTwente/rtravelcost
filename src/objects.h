@@ -18,8 +18,8 @@ struct Move {
 
 struct Point {
   int32_t id;    // target id: becomes the zone value (Int32 in the output rasters)
-  size_t x, y;
-  Point(int32_t id, size_t x, size_t y) : id(id), x(x), y(y) {}
+  uint32_t x, y; // column and row; 12 bytes in all, as large targets have millions of cells
+  Point(int32_t id, size_t x, size_t y) : id(id), x((uint32_t)x), y((uint32_t)y) {}
   Point():id(0), x(0), y(0) {}
   ~Point() {}
 };

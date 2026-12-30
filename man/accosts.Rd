@@ -58,8 +58,9 @@ neighbours give paths closer to straight lines, at a higher cost in time.}
 \item{...}{Arguments passed to methods.}
 
 \item{nblocks}{The number of tiles in each direction: the raster is split into
-\code{nblocks * nblocks} tiles computed in parallel, one thread each. It must divide both the number
-of rows and the number of columns. The result does not depend on \code{nblocks}.}
+\code{nblocks * nblocks} tiles of nearly equal size, computed in parallel on up to as many threads as
+the machine runs at once. At most the number of rows and of columns. The result does not depend
+on \code{nblocks}.}
 
 \item{rollX}{\code{TRUE} to connect the east and west edges of the raster. Use it for a global
 raster.}
@@ -135,10 +136,9 @@ points <- terra::vect(cbind(x = c(1.5, 5.5), y = c(4.5, 1.5)), atts = data.frame
 result2 <- accosts(friction, points, field = "id")
 all.equal(terra::values(result), terra::values(result2))
 
-# On 4 threads (2 x 2 tiles need an even number of rows and columns)
-friction2 <- terra::disagg(friction, 2)
-targets2 <- terra::disagg(targets, 2)
-result3 <- accosts(friction2, targets2, directions = 16, nblocks = 2)
+# In parallel, as 3 x 3 tiles: the same result
+result3 <- accosts(friction, targets, directions = 8, nblocks = 3)
+all.equal(terra::values(result), terra::values(result3))
 
 # raster objects work too, and return a RasterStack
 result4 <- accosts(raster::raster(friction), raster::raster(targets))

@@ -32,8 +32,9 @@ neighbours give paths closer to straight lines, at a higher cost in time.}
 \item{...}{Arguments passed to methods.}
 
 \item{nblocks}{The number of tiles in each direction: the raster is split into
-\code{nblocks * nblocks} tiles computed in parallel, one thread each. It must divide both the number
-of rows and the number of columns. The result does not depend on \code{nblocks}.}
+\code{nblocks * nblocks} tiles of nearly equal size, computed in parallel on up to as many threads as
+the machine runs at once. At most the number of rows and of columns. The result does not depend
+on \code{nblocks}.}
 
 \item{rollX}{\code{TRUE} to connect the east and west edges of the raster. Use it for a global
 raster.}

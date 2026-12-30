@@ -62,7 +62,7 @@ test_that("invalid arguments raise errors and leave no output files", {
     do_Accosts(f, inp$targets, directions, nblocks, o1, out[2], "", format, FALSE, FALSE)
   }
   expect_error(run(directions = 5), "directions must be one of")
-  expect_error(run(nblocks = 7), "must divide")
+  expect_error(run(nblocks = 7), "cannot exceed")
   expect_error(run(format = "NOPE"), "Unknown output format")
   expect_error(run(f = file.path(dir, "missing.asc")), "friction dataset")
   expect_false(any(file.exists(out)))

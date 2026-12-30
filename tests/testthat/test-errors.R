@@ -7,10 +7,10 @@ test_that("nblocks below 1 is rejected", {
   expect_error(run_accost(grid, tgt, nblocks = 0), "nblocks must be at least 1")
 })
 
-test_that("nblocks that does not divide the grid is rejected", {
-  expect_error(run_accost(grid, tgt, nblocks = 3), "must divide the number of columns")
-  expect_error(run_accost(matrix(1, 3, 6), matrix(c(1, rep(NA, 17)), 3, 6), nblocks = 2),
-               "must divide the number of rows")
+test_that("nblocks larger than the number of rows or columns is rejected", {
+  expect_error(run_accost(grid, tgt, nblocks = 4), "cannot exceed the number of rows \\(3\\) or of columns \\(4\\)")
+  expect_error(run_accost(t(grid), t(tgt), nblocks = 4), "cannot exceed")
+  expect_equal(run_accost(grid, tgt, nblocks = 3), run_accost(grid, tgt, nblocks = 1))
 })
 
 test_that("unsupported directions are rejected", {

@@ -4,11 +4,10 @@
 #' target, and the target that cell belongs to (its catchment). The search is a multi-source
 #' Dijkstra on 4 to 32 neighbours per cell, optionally split into tiles that run in parallel.
 #'
-#' Two functions are provided:
-#' * [accosts()] works on rasters in R: `terra` `SpatRaster` objects (with raster, `SpatVector` or
-#'   `sf` targets), or `raster` `RasterLayer` objects.
-#' * [accumcosts()] works on files read with GDAL and writes its results to files. Use it for
-#'   rasters too large to hold in memory or for vector targets.
+#' [accosts()] does it all. It takes `terra` objects (a `SpatRaster` friction with `SpatRaster`,
+#' `SpatVector` or `sf` targets), `raster` objects (`RasterLayer`), or file paths. With file paths,
+#' GDAL reads the inputs and the results are written to files, so rasters too large to hold in
+#' memory work too. [accumcosts()] is the earlier interface for files, kept for existing code.
 #'
 #' @section Costs:
 #' The cost of a step between two neighbouring cells is the mean of their two friction values

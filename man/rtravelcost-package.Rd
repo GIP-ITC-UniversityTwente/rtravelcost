@@ -11,13 +11,10 @@ target, and the target that cell belongs to (its catchment). The search is a mul
 Dijkstra on 4 to 32 neighbours per cell, optionally split into tiles that run in parallel.
 }
 \details{
-Two functions are provided:
-\itemize{
-\item \code{\link[=accosts]{accosts()}} works on rasters in R: \code{terra} \code{SpatRaster} objects (with raster, \code{SpatVector} or
-\code{sf} targets), or \code{raster} \code{RasterLayer} objects.
-\item \code{\link[=accumcosts]{accumcosts()}} works on files read with GDAL and writes its results to files. Use it for
-rasters too large to hold in memory or for vector targets.
-}
+\code{\link[=accosts]{accosts()}} does it all. It takes \code{terra} objects (a \code{SpatRaster} friction with \code{SpatRaster},
+\code{SpatVector} or \code{sf} targets), \code{raster} objects (\code{RasterLayer}), or file paths. With file paths,
+GDAL reads the inputs and the results are written to files, so rasters too large to hold in
+memory work too. \code{\link[=accumcosts]{accumcosts()}} is the earlier interface for files, kept for existing code.
 }
 \section{Costs}{
 

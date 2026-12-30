@@ -1,33 +1,22 @@
-#' Accumulated travel cost and catchments for files
+#' Accumulated travel cost and catchments for files (earlier interface)
 #'
-#' The file-based version of [accosts()]: reads the friction and the targets with GDAL, writes the
-#' accumulated cost and the catchments to two raster files, and returns them.
+#' The earlier function for files, kept so that existing code keeps working. It computes the same
+#' as [accosts()] with file paths, but returns a `RasterStack` and by default writes its outputs to
+#' the working directory. New code should call [accosts()], which returns a `SpatRaster`.
 #'
-#' @param x Path to the friction raster, in any format GDAL reads. Band 1 is used. Values should be
-#'   positive; nodata cells are barriers. See [accosts()].
-#' @param y Path to the targets: either a raster with the same size and resolution as `x`, where
-#'   every cell that is not nodata is a target and its value is the target id, or a vector dataset
-#'   (points, lines or polygons), which is burned into the grid of `x`. Only its first layer is
-#'   used. If the vector and `x` have different coordinate reference systems, the vector is
-#'   reprojected to that of `x`. Note that GeoJSON without a `crs` member is longitude/latitude.
-#'   Ids must be whole numbers in the 32-bit integer range.
-#' @param directions The number of neighbours each cell connects to: 4, 8, 16, 20, 24 or 32.
-#' @param nblocks,rollX,rollY Tiling and wrapping, as in [accosts()].
-#' @param outputpath1 Path of the output raster with the accumulated cost. An existing file is
-#'   overwritten.
-#' @param outputpath2 Path of the output raster with the target id of each cell (the catchments).
-#'   Must differ from `outputpath1`.
-#' @param field For vector targets, the name of the numeric attribute that holds the target ids.
-#'   Ignored for raster targets.
+#' @inheritParams accosts
+#' @param x Path to the friction raster, in any format GDAL reads. See [accosts()].
+#' @param y Path to the targets: a raster file with the grid of `x`, or a vector file. See
+#'   [accosts()].
+#' @param outputpath1,outputpath2 Where to write the accumulated cost (Float32) and the target ids
+#'   (Int32). Existing files are overwritten.
 #' @param format The GDAL driver for both outputs, for example `"GTiff"`, `"HFA"` or `"ENVI"`. The
 #'   driver must be able to create files.
-#' @param ... Arguments passed to methods.
 #'
-#' @return A `RasterStack` that reads the two output files: the accumulated cost (Float32) and the
-#'   target ids (Int32). In the files, barriers and unreachable cells hold the nodata value -9999;
-#'   they read as `NA`.
+#' @return A `RasterStack` that reads the two output files. In the files, barriers and unreachable
+#'   cells hold the nodata value -9999; they read as `NA`.
 #'
-#' @seealso [accosts()] for rasters in memory.
+#' @seealso [accosts()], which handles files, `terra` and `raster` objects.
 #'
 #' @examples
 #' dir <- tempfile("rtravelcost")
@@ -80,22 +69,30 @@ setGeneric("accumcosts", function(x, y, directions = 8, ...)
 #' @rdname accumcosts
 #' @export
 setMethod("accumcosts",
-          signature(x = "character", y= "character"),
-          def = function(x, y, directions=8,
-                         nblocks=1, rollX=FALSE, rollY=FALSE, outputpath1="access_min.tif",
-                         outputpath2="access_zones.tif", field="", format="GTiff")
-          {
-            return (.Taccosts(x, y, directions, nblocks, rollX, rollY, outputpath1, outputpath2, field, format))
+          signature(x = "character", y = "character"),
+          def = function(x, y, directions = 8, nblocks = 1, rollX = FALSE, rollY = FALSE,
+                         outputpath1 = "access_min.tif", outputpath2 = "access_zones.tif", field = "",
+                         format = "GTiff")
+{
+  .accost_files(x, y, directions, nblocks, rollX, rollY, outputpath1, outputpath2, field, format)
+  raster::stack(raster::raster(outputpath1), raster::raster(outputpath2))
 })
 
-.Taccosts <- function(x, y, directions, nblocks, rollX, rollY, outputpath1, outputpath2, field, format){
-  if(!file.exists(x)){
-    stop(paste('Path for the input friction file is invalid: ', x, sep=" "))
+# The file path shared by accosts(<character>, <character>) and accumcosts(): GDAL reads the inputs
+# and writes both outputs, or stops with an error and writes nothing.
+.accost_files <- function(x, y, directions, nblocks, rollX, rollY, outputpath1, outputpath2, field, format) {
+  for (arg in list(list(x, "x"), list(y, "y"), list(outputpath1, "outputpath1"),
+                   list(outputpath2, "outputpath2"), list(field, "field"), list(format, "format"))) {
+    if (!is.character(arg[[1]]) || length(arg[[1]]) != 1 || is.na(arg[[1]])) {
+      stop(sprintf("`%s` must be a single string.", arg[[2]]))
+    }
   }
-  if(!file.exists(y)){
-    stop(paste('Path for the input target file is invalid: ', y, sep=" "))
+  if (!file.exists(x)) {
+    stop("Path for the input friction file is invalid: ", x)
   }
-  do_Accosts(x, y, directions, nblocks,outputpath1, outputpath2, field, format, rollX, rollY)
-  if (file.exists(outputpath1) && file.exists(outputpath2))
-    return (raster::stack(raster::raster(outputpath1), raster::raster(outputpath2)))
+  if (!file.exists(y)) {
+    stop("Path for the input target file is invalid: ", y)
+  }
+  do_Accosts(x, y, directions, nblocks, outputpath1, outputpath2, field, format, rollX, rollY)
+  invisible(c(outputpath1, outputpath2))
 }

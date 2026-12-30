@@ -5,8 +5,9 @@
 \alias{accosts,SpatRaster,SpatRaster-method}
 \alias{accosts,SpatRaster,SpatVector-method}
 \alias{accosts,SpatRaster,ANY-method}
+\alias{accosts,character,character-method}
 \alias{accosts,RasterLayer,RasterLayer-method}
-\title{Accumulated travel cost and catchments for in-memory rasters}
+\title{Accumulated travel cost and catchments}
 \usage{
 accosts(x, y, directions = 8, ...)
 
@@ -16,25 +17,40 @@ accosts(x, y, directions = 8, ...)
 
 \S4method{accosts}{SpatRaster,ANY}(x, y, directions = 8, nblocks = 1, rollX = FALSE, rollY = FALSE, field)
 
+\S4method{accosts}{character,character}(
+  x,
+  y,
+  directions = 8,
+  nblocks = 1,
+  rollX = FALSE,
+  rollY = FALSE,
+  field = "",
+  outputpath1 = tempfile("cost", fileext = ".tif"),
+  outputpath2 = tempfile("target", fileext = ".tif"),
+  format = "GTiff"
+)
+
 \S4method{accosts}{RasterLayer,RasterLayer}(x, y, directions = 8, nblocks = 1, rollX = FALSE, rollY = FALSE)
 }
 \arguments{
-\item{x}{The friction, as a single-layer \code{SpatRaster} or a \code{RasterLayer}: the cost of crossing
-one map unit (one metre on a geographic raster) of the cell. Values should be positive. \code{NA}
-cells are barriers: paths do not cross them.}
+\item{x}{The friction: the cost of crossing one map unit (one metre on a geographic raster) of
+the cell. Values should be positive. \code{NA} (or nodata) cells are barriers: paths do not cross
+them. A single-layer \code{SpatRaster}, a \code{RasterLayer}, or the path to a raster file in any format
+GDAL reads (band 1 is used).}
 
 \item{y}{The targets, either as a raster or as vector data.
 
-A raster (\code{SpatRaster} with one layer for a \code{SpatRaster} friction, \code{RasterLayer} for a
-\code{RasterLayer} friction) must have the same extent, resolution and number of cells as \code{x}.
-Every non-\code{NA} cell is a target, and its value is the target id. Ids must be whole numbers in
-the 32-bit integer range. Several cells can share an id, for example to represent one large
-target.
+A raster (a single-layer \code{SpatRaster} with a \code{SpatRaster} friction, a \code{RasterLayer} with a
+\code{RasterLayer} friction, or a raster file with a friction file) must have the same extent,
+resolution and number of cells as \code{x}. Every cell that is not \code{NA} or nodata is a target, and
+its value is the target id. Ids must be whole numbers in the 32-bit integer range. Several cells
+can share an id, for example to represent one large target.
 
-Vector data (\code{SpatVector} or \code{sf}; points, lines or polygons, only with a \code{SpatRaster}
-friction) is burned into the grid of \code{x} with \code{\link[terra:rasterize]{terra::rasterize()}}, taking the ids from the
-attribute \code{field}. If it has a different coordinate reference system, it is first projected to
-that of \code{x}.}
+Vector data (points, lines or polygons) is burned into the grid of \code{x}, taking the ids from the
+attribute \code{field}: a \code{SpatVector} or \code{sf} object with a \code{SpatRaster} friction, or a vector file
+(only its first layer) with a friction file. If it has a different coordinate reference
+system, it is first projected to that of \code{x}. Note that GeoJSON without a \code{crs} member is
+longitude/latitude.}
 
 \item{directions}{The number of neighbours each cell connects to: 4, 8, 16, 20, 24 or 32. More
 neighbours give paths closer to straight lines, at a higher cost in time.}
@@ -51,7 +67,15 @@ raster.}
 \item{rollY}{\code{TRUE} to let paths cross the north and south edges as they cross a pole: a step
 past the top or bottom row continues on the opposite meridian. Use it for a global raster.}
 
-\item{field}{For vector targets: the name of the numeric attribute that holds the target ids.}
+\item{field}{For vector targets: the name of the numeric attribute that holds the target ids.
+Ignored for raster targets.}
+
+\item{outputpath1, outputpath2}{With file paths only: where to write the accumulated cost
+(Float32) and the target ids (Int32). Existing files are overwritten. By default, temporary
+files that last for the R session.}
+
+\item{format}{With file paths only: the GDAL driver for both outputs, for example \code{"GTiff"},
+\code{"HFA"} or \code{"ENVI"}. The driver must be able to create files.}
 }
 \value{
 Two layers, in the geometry of \code{x}:
@@ -62,8 +86,9 @@ cannot reach a target.
 \code{NA}.
 }
 
-For a \code{SpatRaster} friction, a \code{SpatRaster} with layers named \code{cost} and \code{target}. For a
-\code{RasterLayer} friction, a \code{RasterStack}, as in earlier versions.
+For a \code{SpatRaster} friction, a \code{SpatRaster} with layers named \code{cost} and \code{target}. For file
+paths, the same, read from the two output files, where barriers and unreachable cells hold the
+nodata value -9999. For a \code{RasterLayer} friction, a \code{RasterStack}, as in earlier versions.
 
 The cost of a step is the mean friction of the two cells times the length of the step. See
 \link{rtravelcost-package} for the units.
@@ -73,9 +98,17 @@ For every cell of a friction raster, computes the lowest accumulated cost of tra
 target, and which target that is.
 }
 \details{
-Methods exist for \code{terra} objects (\code{SpatRaster} friction, with \code{SpatRaster}, \code{SpatVector} or \code{sf}
-targets) and for \code{raster} objects (\code{RasterLayer} friction and targets). New code should use
-\code{terra}: the \code{raster} package is no longer developed.
+One function for all inputs; the method follows from the classes of \code{x} and \code{y}:\tabular{lll}{
+   \code{x} (friction) \tab \code{y} (targets) \tab Result \cr
+   \code{SpatRaster} \tab \code{SpatRaster}, \code{SpatVector} or \code{sf} \tab \code{SpatRaster} in memory \cr
+   \code{RasterLayer} \tab \code{RasterLayer} \tab \code{RasterStack} in memory \cr
+   file path \tab file path (raster or vector) \tab \code{SpatRaster} read from files \cr
+}
+
+
+With file paths, the inputs are read with GDAL and the results are written to two raster files
+without passing through R: use it for rasters that are too large to hold in memory. New code
+should use \code{terra} objects or files: the \code{raster} package is no longer developed.
 }
 \examples{
 friction <- terra::rast(nrows = 6, ncols = 7, xmin = 0, xmax = 7, ymin = 0, ymax = 6,
@@ -110,7 +143,20 @@ result3 <- accosts(friction2, targets2, directions = 16, nblocks = 2)
 # raster objects work too, and return a RasterStack
 result4 <- accosts(raster::raster(friction), raster::raster(targets))
 
+# Files: read with GDAL, results written to files (here temporary ones). The targets can also be
+# a vector file, such as a GeoPackage or shapefile, with `field` naming the id attribute.
+dir <- tempfile("rtravelcost")
+dir.create(dir)
+terra::writeRaster(friction, file.path(dir, "friction.tif"))
+terra::writeRaster(targets, file.path(dir, "targets.tif"))
+result5 <- accosts(file.path(dir, "friction.tif"), file.path(dir, "targets.tif"),
+                   outputpath1 = file.path(dir, "cost.tif"),
+                   outputpath2 = file.path(dir, "target.tif"))
+terra::sources(result5)
+all.equal(terra::values(result), terra::values(result5), tolerance = 1e-6)  # costs are Float32
+unlink(dir, recursive = TRUE)
+
 }
 \seealso{
-\code{\link[=accumcosts]{accumcosts()}} for rasters and vector data in files, without loading them into R.
+\code{\link[=accumcosts]{accumcosts()}}, the earlier function for files, which returns a \code{RasterStack}.
 }

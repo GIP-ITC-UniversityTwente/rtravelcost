@@ -3,7 +3,7 @@
 \name{accumcosts}
 \alias{accumcosts}
 \alias{accumcosts,character,character-method}
-\title{Accumulated travel cost and catchments for files}
+\title{Accumulated travel cost and catchments for files (earlier interface)}
 \usage{
 accumcosts(x, y, directions = 8, ...)
 
@@ -21,42 +21,43 @@ accumcosts(x, y, directions = 8, ...)
 )
 }
 \arguments{
-\item{x}{Path to the friction raster, in any format GDAL reads. Band 1 is used. Values should be
-positive; nodata cells are barriers. See \code{\link[=accosts]{accosts()}}.}
+\item{x}{Path to the friction raster, in any format GDAL reads. See \code{\link[=accosts]{accosts()}}.}
 
-\item{y}{Path to the targets: either a raster with the same size and resolution as \code{x}, where
-every cell that is not nodata is a target and its value is the target id, or a vector dataset
-(points, lines or polygons), which is burned into the grid of \code{x}. Only its first layer is
-used. If the vector and \code{x} have different coordinate reference systems, the vector is
-reprojected to that of \code{x}. Note that GeoJSON without a \code{crs} member is longitude/latitude.
-Ids must be whole numbers in the 32-bit integer range.}
+\item{y}{Path to the targets: a raster file with the grid of \code{x}, or a vector file. See
+\code{\link[=accosts]{accosts()}}.}
 
-\item{directions}{The number of neighbours each cell connects to: 4, 8, 16, 20, 24 or 32.}
+\item{directions}{The number of neighbours each cell connects to: 4, 8, 16, 20, 24 or 32. More
+neighbours give paths closer to straight lines, at a higher cost in time.}
 
 \item{...}{Arguments passed to methods.}
 
-\item{nblocks, rollX, rollY}{Tiling and wrapping, as in \code{\link[=accosts]{accosts()}}.}
+\item{nblocks}{The number of tiles in each direction: the raster is split into
+\code{nblocks * nblocks} tiles computed in parallel, one thread each. It must divide both the number
+of rows and the number of columns. The result does not depend on \code{nblocks}.}
 
-\item{outputpath1}{Path of the output raster with the accumulated cost. An existing file is
-overwritten.}
+\item{rollX}{\code{TRUE} to connect the east and west edges of the raster. Use it for a global
+raster.}
 
-\item{outputpath2}{Path of the output raster with the target id of each cell (the catchments).
-Must differ from \code{outputpath1}.}
+\item{rollY}{\code{TRUE} to let paths cross the north and south edges as they cross a pole: a step
+past the top or bottom row continues on the opposite meridian. Use it for a global raster.}
 
-\item{field}{For vector targets, the name of the numeric attribute that holds the target ids.
+\item{outputpath1, outputpath2}{Where to write the accumulated cost (Float32) and the target ids
+(Int32). Existing files are overwritten.}
+
+\item{field}{For vector targets: the name of the numeric attribute that holds the target ids.
 Ignored for raster targets.}
 
 \item{format}{The GDAL driver for both outputs, for example \code{"GTiff"}, \code{"HFA"} or \code{"ENVI"}. The
 driver must be able to create files.}
 }
 \value{
-A \code{RasterStack} that reads the two output files: the accumulated cost (Float32) and the
-target ids (Int32). In the files, barriers and unreachable cells hold the nodata value -9999;
-they read as \code{NA}.
+A \code{RasterStack} that reads the two output files. In the files, barriers and unreachable
+cells hold the nodata value -9999; they read as \code{NA}.
 }
 \description{
-The file-based version of \code{\link[=accosts]{accosts()}}: reads the friction and the targets with GDAL, writes the
-accumulated cost and the catchments to two raster files, and returns them.
+The earlier function for files, kept so that existing code keeps working. It computes the same
+as \code{\link[=accosts]{accosts()}} with file paths, but returns a \code{RasterStack} and by default writes its outputs to
+the working directory. New code should call \code{\link[=accosts]{accosts()}}, which returns a \code{SpatRaster}.
 }
 \examples{
 dir <- tempfile("rtravelcost")
@@ -104,5 +105,5 @@ unlink(dir, recursive = TRUE)
 
 }
 \seealso{
-\code{\link[=accosts]{accosts()}} for rasters in memory.
+\code{\link[=accosts]{accosts()}}, which handles files, \code{terra} and \code{raster} objects.
 }

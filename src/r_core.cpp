@@ -98,12 +98,6 @@ NumericMatrix doAccost(
   return res;
 }
 
-// Closes a GDAL dataset when it goes out of scope, including when Rcpp::stop unwinds the stack.
-struct GDALDatasetCloser {
-  void operator()(GDALDataset* ds) const { if (ds != NULL) GDALClose((GDALDatasetH)ds); }
-};
-typedef std::unique_ptr<GDALDataset, GDALDatasetCloser> DatasetPtr;
-
 // [[Rcpp::export]]
 void do_Accosts(
   std::string srcFilename, std::string sourceLayer, size_t directions, size_t nblocks,
@@ -112,7 +106,8 @@ void do_Accosts(
 
   options opts(directions, nblocks, nblocks, rollX, rollY, outputpath1, outputpath2, field, format);
 
-  CPLPushErrorHandler(CPLQuietErrorHandler);
+  // Quiet GDAL's own messages for this call only; the previous handler is restored on every exit path
+  ScopedQuietGDALErrors quietGdalErrors;
   // Idempotent. Never call GDALDestroyDriverManager(): it would tear down GDAL for every
   // other package in the R session that shares the same libgdal (sf, terra, ...).
   GDALAllRegister();
@@ -120,16 +115,17 @@ void do_Accosts(
   DatasetPtr frictionDs((GDALDataset*)GDALOpen(srcFilename.c_str(), GA_ReadOnly));
   if (!frictionDs)
   {
-    Rcpp::stop("Invalid format or path for the friction dataset: %s", srcFilename);
+    Rcpp::stop("Invalid format or path for the friction dataset: %s%s", srcFilename, gdalErrorDetail());
   }
 
   DatasetPtr layerDs((GDALDataset*)GDALOpen(sourceLayer.c_str(), GA_ReadOnly));
   if (!layerDs)
   {
+    CPLErrorReset();
     layerDs.reset((GDALDataset*)GDALOpenEx(sourceLayer.c_str(), GDAL_OF_VECTOR, NULL, NULL, NULL));
     if (!layerDs)
     {
-      Rcpp::stop("Invalid format or path for the target dataset: %s", sourceLayer);
+      Rcpp::stop("Invalid format or path for the target dataset: %s%s", sourceLayer, gdalErrorDetail());
     }
 
     GDALDriver* poDriver;
@@ -141,7 +137,7 @@ void do_Accosts(
     DatasetPtr rasterizeDs(poDriver->Create("",
                                    frictionDs->GetRasterXSize(), frictionDs->GetRasterYSize(), 1, GDT_Float64, NULL));  // Float64 keeps ids above 2^24 exact
     if (!rasterizeDs) {
-      Rcpp::stop("Cannot allocate the in-memory raster for rasterizing the targets.");
+      Rcpp::stop("Cannot allocate the in-memory raster for rasterizing the targets.%s", gdalErrorDetail());
     }
     double adfGeoTransform[6];
     if (frictionDs->GetGeoTransform(adfGeoTransform) == CE_None) {
@@ -154,15 +150,16 @@ void do_Accosts(
 
     OGRLayerH pahLayers[1];
     pahLayers[0] = (OGRLayerH*)layerDs->GetLayer(0);
-    double* burn_values_list = (double*)CPLMalloc(sizeof(double) * 1);
-    for (int i = 0; i < 1; i++)
-      burn_values_list[i] = -9999.0;
+    double burnValue = -9999.0;  // not used when ATTRIBUTE is set, but GDAL requires the array
 
     char** options = nullptr;
     options = CSLSetNameValue(options, "ATTRIBUTE",field.c_str());
 
-    GDALRasterizeLayers(rasterizeDs.get(), 1, bands, layerDs->GetLayerCount(), pahLayers, NULL, NULL, burn_values_list, options, NULL, NULL);
-    CPLFree(burn_values_list);
+    CPLErr rasterizeErr = GDALRasterizeLayers(rasterizeDs.get(), 1, bands, layerDs->GetLayerCount(), pahLayers, NULL, NULL, &burnValue, options, NULL, NULL);
+    CSLDestroy(options);
+    if (rasterizeErr != CE_None) {
+      Rcpp::stop("Rasterizing the target layer failed.%s", gdalErrorDetail());
+    }
     writeRaster(frictionDs.get(), rasterizeDs.get(), opts);
   }else{
     writeRaster(frictionDs.get(), layerDs.get(), opts);

@@ -380,10 +380,12 @@ void writeRaster(GDALDataset* poDataset, GDALDataset* srcDataset, options opts)
 
   vector<float> indata(nrows * ncols);
 
-  float* pafScanline = (float*)CPLMalloc(sizeof(float) * ncols);
+  std::vector<float> pafScanline(ncols);
 
   for (size_t i = 0; i < nrows; i++) {
-    poBand->RasterIO(GF_Read, 0, i, ncols, 1, pafScanline, ncols, 1, GDT_Float32, 0, 0);
+    if (poBand->RasterIO(GF_Read, 0, i, ncols, 1, pafScanline.data(), ncols, 1, GDT_Float32, 0, 0) != CE_None) {
+      Rcpp::stop("Reading row %d of the friction raster failed.%s", (int)i, gdalErrorDetail());
+    }
     for (size_t j = 0; j < ncols; j++) {
       const float v = pafScanline[j];
       if (std::isnan(v) || (frictionHasNoData && v == frictionNoData)) {
@@ -395,7 +397,6 @@ void writeRaster(GDALDataset* poDataset, GDALDataset* srcDataset, options opts)
 
     }
   }
-  CPLFree(pafScanline);
 
   // Targets: every cell that is not the target band's nodata (and not NaN) is a target.
   // The target nodata is only used here; it must not be passed to accost, which expects -9999.
@@ -410,7 +411,9 @@ void writeRaster(GDALDataset* poDataset, GDALDataset* srcDataset, options opts)
 
   size_t count = 1;
   for (size_t i = 0; i < nrows; i++) {
-    srcBand->RasterIO(GF_Read, 0, i, ncols, 1, pntsScanline.data(), ncols, 1, GDT_Float64, 0, 0);
+    if (srcBand->RasterIO(GF_Read, 0, i, ncols, 1, pntsScanline.data(), ncols, 1, GDT_Float64, 0, 0) != CE_None) {
+      Rcpp::stop("Reading row %d of the target raster failed.%s", (int)i, gdalErrorDetail());
+    }
     for (size_t j = 0; j < ncols; j++) {
       const double v = pntsScanline[j];
       if (!std::isnan(v) && !(targetHasNoData && v == targetNoData)) {
@@ -432,8 +435,6 @@ void writeRaster(GDALDataset* poDataset, GDALDataset* srcDataset, options opts)
   GDALDriver* poDriver;
 
 
-  GDALDataset* dstDstDS1;
-  char** papszOptions = NULL;
 
   poDriver = GetGDALDriverManager()->GetDriverByName(pszFormat);
 
@@ -461,9 +462,10 @@ void writeRaster(GDALDataset* poDataset, GDALDataset* srcDataset, options opts)
     outFilename2 = opts.filename2;
   }
 
-  dstDstDS1 = poDriver->Create(outFilename1.c_str(), ncols, nrows, 1, GDT_Float32, papszOptions);
-  if (dstDstDS1 == NULL) {
-    Rcpp::stop("Cannot create output file '%s'.", outFilename1);
+  // Output datasets are closed (and flushed) when they go out of scope, also when an error is raised
+  DatasetPtr dstDstDS1(poDriver->Create(outFilename1.c_str(), ncols, nrows, 1, GDT_Float32, NULL));
+  if (!dstDstDS1) {
+    Rcpp::stop("Cannot create output file '%s'.%s", outFilename1, gdalErrorDetail());
   }
   dstDstDS1->SetGeoTransform(adfGeoTransform);
   dstDstDS1->SetProjection(poDataset->GetProjectionRef());
@@ -471,11 +473,9 @@ void writeRaster(GDALDataset* poDataset, GDALDataset* srcDataset, options opts)
   dstBand1 = dstDstDS1->GetRasterBand(1);
   dstBand1->SetNoDataValue(-9999.0);
 
-  GDALDataset* dstDstDS2;
-  dstDstDS2 = poDriver->Create(outFilename2.c_str(), ncols, nrows, 1, GDT_Int32, papszOptions);
-  if (dstDstDS2 == NULL) {
-    GDALClose((GDALDatasetH)dstDstDS1);
-    Rcpp::stop("Cannot create output file '%s'.", outFilename2);
+  DatasetPtr dstDstDS2(poDriver->Create(outFilename2.c_str(), ncols, nrows, 1, GDT_Int32, NULL));
+  if (!dstDstDS2) {
+    Rcpp::stop("Cannot create output file '%s'.%s", outFilename2, gdalErrorDetail());
   }
   dstDstDS2->SetGeoTransform(adfGeoTransform);
   dstDstDS2->SetProjection(poDataset->GetProjectionRef());
@@ -483,8 +483,8 @@ void writeRaster(GDALDataset* poDataset, GDALDataset* srcDataset, options opts)
   dstBand2 = dstDstDS2->GetRasterBand(1);
   dstBand2->SetNoDataValue(-9999);
 
-  float* rowBuff1 = (float*)CPLMalloc(sizeof(float) * ncols);
-  int* rowBuff2 = (int*)CPLMalloc(sizeof(int) * ncols);
+  std::vector<float> rowBuff1(ncols);
+  std::vector<int32_t> rowBuff2(ncols);
 
   for (size_t i = 0; i < nrows; i++) {
     for (size_t j = 0; j < ncols; j++) {
@@ -494,15 +494,10 @@ void writeRaster(GDALDataset* poDataset, GDALDataset* srcDataset, options opts)
       rowBuff1[j] = missing ? -9999.0 : states.costs[index];
       rowBuff2[j] = missing ? -9999 : states.sources[index];
     }
-    dstBand1->RasterIO(GF_Write, 0, i, ncols, 1, rowBuff1, ncols, 1, GDT_Float32, 0, 0);
-    dstBand2->RasterIO(GF_Write, 0, i, ncols, 1, rowBuff2, ncols, 1, GDT_Int32, 0, 0);
+    if (dstBand1->RasterIO(GF_Write, 0, i, ncols, 1, rowBuff1.data(), ncols, 1, GDT_Float32, 0, 0) != CE_None ||
+        dstBand2->RasterIO(GF_Write, 0, i, ncols, 1, rowBuff2.data(), ncols, 1, GDT_Int32, 0, 0) != CE_None) {
+      Rcpp::stop("Writing row %d of the output rasters failed.%s", (int)i, gdalErrorDetail());
+    }
   }
-  CPLFree(rowBuff1);
-  CPLFree(rowBuff2);
-  CPLFree(papszOptions);
-  if (dstDstDS1 != NULL)
-    GDALClose((GDALDatasetH)dstDstDS1);
-  if (dstDstDS2 != NULL)
-    GDALClose((GDALDatasetH)dstDstDS2);
 }
 

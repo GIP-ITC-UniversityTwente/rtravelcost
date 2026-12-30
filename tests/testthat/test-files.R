@@ -77,3 +77,30 @@ test_that("repeated runs in one session keep working (R2)", {
     expect_equal(run_accosts_files(inp$friction, inp$targets, 6, 8, dir)$cost, first$cost)
   }
 })
+
+test_that("errors include GDAL's own reason (R3)", {
+  dir <- withr::local_tempdir()
+  inp <- wall_inputs(dir)
+  out <- file.path(dir, c("c.envi", "z.envi"))
+  expect_error(do_Accosts(file.path(dir, "missing.asc"), inp$targets, 8, 1, out[1], out[2], "", "ENVI", FALSE, FALSE),
+               "GDAL: .*missing\\.asc")
+  expect_error(do_Accosts(inp$friction, inp$targets, 8, 1, file.path(dir, "no", "c.envi"), out[2], "", "ENVI", FALSE, FALSE),
+               "Cannot create output file .*GDAL: ")
+})
+
+test_that("all files are released after successful and failed runs (R4)", {
+  # On Windows a file that is still open cannot be deleted, so this fails if any dataset is left open
+  dir <- withr::local_tempdir()
+  inp <- wall_inputs(dir)
+  vec <- write_geojson_points(file.path(dir, "t.geojson"), data.frame(x = 1.5, y = 3.5, fid = 5L))
+  out <- file.path(dir, c("c.envi", "z.envi"))
+  run <- function(target, nblocks = 1, field = "") {
+    do_Accosts(inp$friction, target, 8, nblocks, out[1], out[2], field, "ENVI", FALSE, FALSE)
+  }
+  run(inp$targets)
+  run(vec, field = "fid")
+  expect_true(all(file.remove(out[file.exists(out)])))
+  expect_error(run(inp$targets, nblocks = 7))
+  expect_error(run(vec, nblocks = 7, field = "fid"))
+  expect_true(all(file.remove(c(inp$friction, inp$targets, vec))))
+})

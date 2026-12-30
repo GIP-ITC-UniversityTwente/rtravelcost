@@ -1,9 +1,31 @@
 #include "core.h"
 #include <memory>
 #include <ogrsf_frmts.h>
+#include <ogr_srs_api.h>
 
 using namespace Rcpp;
 using namespace std;
+
+// Point GDAL and PROJ at the data files bundled with the package (Windows builds copy them into
+// inst/gdal and inst/proj). Otherwise the statically linked PROJ follows PROJ_LIB / PROJ_DATA, which
+// QGIS, PostGIS or OSGeo4W often set to their own, different PROJ version: its proj.db is then
+// rejected, EPSG codes do not resolve, and vector targets in another CRS silently burn nothing.
+// An empty path leaves that setting unchanged. Called from .onLoad. Sets GDAL's own options rather
+// than environment variables, so other software using GDAL_DATA / PROJ_LIB is not affected.
+// [[Rcpp::export]]
+void setGdalDataPaths(std::string gdalData, std::string projData) {
+  if (!gdalData.empty()) {
+    CPLSetConfigOption("GDAL_DATA", gdalData.c_str());
+  }
+  if (!projData.empty()) {
+#if GDAL_VERSION_NUM >= 3000000
+    const char* paths[] = { projData.c_str(), nullptr };
+    OSRSetPROJSearchPaths(paths);
+#else
+    CPLSetConfigOption("PROJ_LIB", projData.c_str());
+#endif
+  }
+}
 
 
 // [[Rcpp::export]]

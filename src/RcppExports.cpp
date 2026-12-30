@@ -10,6 +10,17 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
+// setGdalDataPaths
+void setGdalDataPaths(std::string gdalData, std::string projData);
+RcppExport SEXP _rtravelcost_setGdalDataPaths(SEXP gdalDataSEXP, SEXP projDataSEXP) {
+BEGIN_RCPP
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< std::string >::type gdalData(gdalDataSEXP);
+    Rcpp::traits::input_parameter< std::string >::type projData(projDataSEXP);
+    setGdalDataPaths(gdalData, projData);
+    return R_NilValue;
+END_RCPP
+}
 // doPixFromCell
 NumericMatrix doPixFromCell(unsigned ncols, NumericVector cell);
 RcppExport SEXP _rtravelcost_doPixFromCell(SEXP ncolsSEXP, SEXP cellSEXP) {
@@ -67,6 +78,7 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
+    {"_rtravelcost_setGdalDataPaths", (DL_FUNC) &_rtravelcost_setGdalDataPaths, 2},
     {"_rtravelcost_doPixFromCell", (DL_FUNC) &_rtravelcost_doPixFromCell, 2},
     {"_rtravelcost_doAccost", (DL_FUNC) &_rtravelcost_doAccost, 14},
     {"_rtravelcost_do_Accosts", (DL_FUNC) &_rtravelcost_do_Accosts, 10},

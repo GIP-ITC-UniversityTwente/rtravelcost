@@ -25,9 +25,9 @@ std::vector<Point> doGetPoints(unsigned ncols, NumericVector vals) {
   int count = 0;
   for (size_t i = 0; i < len; i++) {
     if(!NumericVector::is_na(vals[i])){
-      int row = floor(i / ncols);
-      int col = i - row * ncols;
-      points.push_back(Point(vals[i], col, row));
+      size_t row = i / ncols;
+      size_t col = i - row * ncols;
+      points.push_back(Point(toTargetId(vals[i]), col, row));
       count++;
     }
   }
@@ -139,7 +139,7 @@ void do_Accosts(
     }
 
     DatasetPtr rasterizeDs(poDriver->Create("",
-                                   frictionDs->GetRasterXSize(), frictionDs->GetRasterYSize(), 1, GDT_Float32, NULL));
+                                   frictionDs->GetRasterXSize(), frictionDs->GetRasterYSize(), 1, GDT_Float64, NULL));  // Float64 keeps ids above 2^24 exact
     if (!rasterizeDs) {
       Rcpp::stop("Cannot allocate the in-memory raster for rasterizing the targets.");
     }

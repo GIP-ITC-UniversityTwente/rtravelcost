@@ -17,26 +17,26 @@ struct Move {
 };
 
 struct Point {
-  int id;
-  int x, y;
-  Point(int id, int x, int y) : id(id), x(x), y(y) {}
+  int32_t id;    // target id: becomes the zone value (Int32 in the output rasters)
+  size_t x, y;
+  Point(int32_t id, size_t x, size_t y) : id(id), x(x), y(y) {}
   Point():id(0), x(0), y(0) {}
   ~Point() {}
 };
 
 struct States {
   std::vector<float> costs;
-  std::vector<size_t> sources;
+  std::vector<int32_t> sources;  // zone: id of the cheapest target (signed, may be 0 or negative)
   // One byte per cell, not std::vector<bool>: each byte is a separate memory location, so threads
   // marking cells of neighbouring tiles do not race. vector<bool> packs cells into shared bits.
   std::vector<uint8_t> visited;
   std::vector<Move> moves;
   std::vector<std::vector<float>> dist;
-  States(std::vector<float> costs, std::vector<size_t> sources,
+  States(std::vector<float> costs, std::vector<int32_t> sources,
          std::vector<uint8_t> visited, std::vector<Move> moves, std::vector<std::vector<float>> dist)
     : costs(costs), sources(sources), visited(visited), moves(moves), dist(dist) {}
   States() : costs(std::vector<float>(0)),
-  sources(std::vector<size_t>(0)), visited(std::vector<uint8_t>(0)),
+  sources(std::vector<int32_t>(0)), visited(std::vector<uint8_t>(0)),
   moves(std::vector<Move>(0)), dist(std::vector<std::vector<float>>(0, std::vector<float>(0))) {}
   ~States() {}
 };

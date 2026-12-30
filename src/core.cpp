@@ -11,6 +11,7 @@ using namespace std;
 #include <sstream>
 #include <algorithm>
 #include <iterator>
+#include <limits>
 
 
 // Define the radius of the semi-major and semi minor axes
@@ -110,6 +111,17 @@ float vincenty_distance(float lon1, float lat1, float lon2, float lat2)
   return s;
 }
 
+int32_t toTargetId(double value)
+{
+  if (value != std::floor(value)) {
+    Rcpp::stop("Target ids must be whole numbers (got %g).", value);
+  }
+  if (value < std::numeric_limits<int32_t>::min() || value > std::numeric_limits<int32_t>::max()) {
+    Rcpp::stop("Target id %.0f is outside the Int32 range of the zone output.", value);
+  }
+  return (int32_t)value;
+}
+
 void calcCost(size_t xoff, size_t yoff, size_t width, size_t height, std::vector<float>& data, States& states, Heap& heap, Options& opts)
 {
   size_t xm = xoff + width; //xm
@@ -122,7 +134,7 @@ void calcCost(size_t xoff, size_t yoff, size_t width, size_t height, std::vector
     states.visited[cell.index] = true;
 
     float val = data[cell.index];
-    size_t source = states.sources[cell.index];
+    int32_t source = states.sources[cell.index];
 
     for (int i = 0; i < opts.directions; i++) {
       Move& m = states.moves[i];
@@ -390,24 +402,28 @@ void writeRaster(GDALDataset* poDataset, GDALDataset* srcDataset, options opts)
   GDALRasterBand* srcBand;
   srcBand = srcDataset->GetRasterBand(1);
   int targetHasNoData = FALSE;
-  const float targetNoData = (float)srcBand->GetNoDataValue(&targetHasNoData);
+  const double targetNoData = srcBand->GetNoDataValue(&targetHasNoData);
 
   vector<Point> points;
-  float* pntsScanline = (float*)CPLMalloc(sizeof(float) * ncols );
+  // Read ids as Float64: Float32 is exact only up to 2^24
+  std::vector<double> pntsScanline(ncols);  // freed automatically, also when an invalid id raises an error
 
   size_t count = 1;
   for (size_t i = 0; i < nrows; i++) {
-    srcBand->RasterIO(GF_Read, 0, i, ncols, 1, pntsScanline, ncols, 1, GDT_Float32, 0, 0);
+    srcBand->RasterIO(GF_Read, 0, i, ncols, 1, pntsScanline.data(), ncols, 1, GDT_Float64, 0, 0);
     for (size_t j = 0; j < ncols; j++) {
-      const float v = pntsScanline[j];
+      const double v = pntsScanline[j];
       if (!std::isnan(v) && !(targetHasNoData && v == targetNoData)) {
-        points.push_back(Point(int(pntsScanline[j]), j, i));
+        const int32_t id = toTargetId(v);
+        if (id == -9999) {
+          Rcpp::stop("Target id -9999 cannot be used: it marks nodata in the zone output.");
+        }
+        points.push_back(Point(id, j, i));
         points.resize(count);
         count++;
       }
     }
   }
-  CPLFree(pntsScanline);
 
   Options options(nrows, ncols, opts.xblocksize, opts.yblocksize, opts.directions, xres, yres, xmin, ymax, nodataval, isLatLon, opts.rollX, opts.rollY);
 

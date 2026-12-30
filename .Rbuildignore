@@ -1,9 +1,9 @@
 ^.*\.Rproj$
 ^\.Rproj\.user$
-.gitignore
-LICENSE
-README.md
+^\.gitignore$
+^LICENSE$
+^README\.md$
 ^revdep/
-.travis.yml
 ^\.github$
 ^docs$
+^examples$

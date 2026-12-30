@@ -1,3 +1,9 @@
-exportPattern("^[[:alpha:]]+")
+# Public API: the two S4 generics and their methods
+export(accosts, accumcosts)
+exportMethods(accosts, accumcosts)
+
+importClassesFrom(raster, RasterLayer)
+importFrom(raster, getValues, setValues, xres, yres, xmin, ymax, isLonLat, ncol, nrow, stack, raster)
+importFrom(methods, as, isGeneric, setGeneric, setMethod, signature)
 importFrom(Rcpp, evalCpp)
 useDynLib(rtravelcost, .registration = TRUE)

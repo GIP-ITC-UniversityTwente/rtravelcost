@@ -3,9 +3,9 @@ Type: Package
 Title: Travel cost
 Version: 0.1.2
 Date: 2026-01-20
-Depends: R (>= 3.5.0), methods
+Depends: R (>= 3.5.0)
 LinkingTo: Rcpp
-Imports: Rcpp (>= 1.0-10)
+Imports: Rcpp (>= 1.0-10), methods, raster
 Suggests: testthat (>= 3.0.0), withr
 SystemRequirements: C++17, GDAL (>= 2.2.3), GEOS (>= 3.4.0), PROJ (>= 4.9.3), sqlite3
 Authors@R: c(

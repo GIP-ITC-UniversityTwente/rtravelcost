@@ -24,16 +24,14 @@ using namespace std;
 #define P M_PI / 180.0
 
 struct Cell {
-  int x, y;
-  int index;
+  size_t x, y;
+  size_t index;
   float cost;
   Cell() : x(0), y(0), index(0), cost(-1) {}
-  Cell(int x, int y, int index, float cost)
+  Cell(size_t x, size_t y, size_t index, float cost)
     : x(x), y(y), index(index), cost(cost) {}
   ~Cell() {}
 };
-
-
 
 using Heap = priority_queue<Cell>;
 
@@ -112,10 +110,10 @@ float vincenty_distance(float lon1, float lat1, float lon2, float lat2)
   return s;
 }
 
-void calcCost(int xoff, int yoff, int width, int height, std::vector<float>& data, States& states, Heap& heap, Options& opts)
+void calcCost(size_t xoff, size_t yoff, size_t width, size_t height, std::vector<float>& data, States& states, Heap& heap, Options& opts)
 {
-  int xm = xoff + width; //xm
-  int ym = yoff + height; // ym
+  size_t xm = xoff + width; //xm
+  size_t ym = yoff + height; // ym
 
   while (!heap.empty()) {
     Cell cell = heap.top();
@@ -124,11 +122,11 @@ void calcCost(int xoff, int yoff, int width, int height, std::vector<float>& dat
     states.visited[cell.index] = true;
 
     float val = data[cell.index];
-    int source = states.sources[cell.index];
+    size_t source = states.sources[cell.index];
 
     for (int i = 0; i < opts.directions; i++) {
       Move& m = states.moves[i];
-      int x = cell.x + m.x, y = cell.y + m.y;
+      size_t x = cell.x + m.x, y = cell.y + m.y;
 
       if (y < 0 && opts.rollY) {
         y = -y - 1;
@@ -145,7 +143,7 @@ void calcCost(int xoff, int yoff, int width, int height, std::vector<float>& dat
       if (x < xoff || x >= xm || y < yoff || y >= ym) {
         continue;
       }
-      int index = y * opts.ncols + x;
+      size_t index = y * opts.ncols + x;
 
       float neighborcost = states.costs[index];
 
@@ -177,7 +175,7 @@ States accost(std::vector<float>& data, vector<Point>& points, Options& opts) {
     fprintf(stderr, "Invalid number of y blocksize %d", opts.yblocksize);
     exit(EXIT_FAILURE);
   }
-  int size = opts.nrows * opts.ncols;
+  size_t size = opts.nrows * opts.ncols;
 
   States states;
   states.costs.resize(size);
@@ -185,11 +183,11 @@ States accost(std::vector<float>& data, vector<Point>& points, Options& opts) {
   states.visited.resize(size, false);
 
   // Calculate block sizes
-  int row_size = opts.nrows / opts.yblocksize;
-  int col_size = opts.ncols / opts.xblocksize;
-  int nblocks = opts.xblocksize * opts.yblocksize;
+  size_t row_size = opts.nrows / opts.yblocksize;
+  size_t col_size = opts.ncols / opts.xblocksize;
+  size_t nblocks = opts.xblocksize * opts.yblocksize;
 
-  for (int i = 0; i < size; i++) {
+  for (size_t i = 0; i < size; i++) {
     if (data[i] == opts.nodataval) {
       states.visited[i] = true;
       states.costs[i] = -1;
@@ -202,8 +200,8 @@ States accost(std::vector<float>& data, vector<Point>& points, Options& opts) {
   std::vector<Heap> heaps(nblocks);
 
   for (size_t i = 0; i < points.size(); i++) {
-    int row = points[i].y, col = points[i].x;
-    int index = row * opts.ncols + col;
+    size_t row = points[i].y, col = points[i].x;
+    size_t index = row * opts.ncols + col;
     states.costs[index] = 0;
     states.sources[index] = points[i].id;
     states.visited[index] = false;
@@ -211,7 +209,7 @@ States accost(std::vector<float>& data, vector<Point>& points, Options& opts) {
       heaps[0].emplace(Cell{ points[i].x, points[i].y, index, 0 });
     }
     else {
-      int h = points[i].y / row_size * opts.xblocksize + points[i].x / col_size;
+      size_t h = points[i].y / row_size * opts.xblocksize + points[i].x / col_size;
       heaps[h].emplace(Cell{ points[i].x, points[i].y, index, 0 });
     }
   }
@@ -256,7 +254,7 @@ States accost(std::vector<float>& data, vector<Point>& points, Options& opts) {
     // double rdy = opts.yres * M_PI / 360;
     float y = opts.ymax + opts.yres / 2;
     float lon1 = 0.5 * opts.xres + opts.xmin;
-    for (int i = 0; i < opts.nrows; i++) {
+    for (size_t i = 0; i < opts.nrows; i++) {
       for (int j = 0; j < opts.directions; j++) {
         Move& m = states.moves[j];
         float drx = m.x * opts.xres;
@@ -268,7 +266,7 @@ States accost(std::vector<float>& data, vector<Point>& points, Options& opts) {
     }
   }
   else {
-    for (int i = 0; i < opts.nrows; i++) {
+    for (size_t i = 0; i < opts.nrows; i++) {
       for (int j = 0; j < opts.directions; j++) {
         Move& m = states.moves[j];
         states.dist[i][j] = (sqrt(pow((m.x) * opts.xres, 2) + pow((m.y) * opts.yres, 2)));
@@ -290,20 +288,20 @@ States accost(std::vector<float>& data, vector<Point>& points, Options& opts) {
 
   if (nblocks > 1) {
     Heap heap;
-    for (int row = row_size - 1; row < opts.nrows - 1; row += row_size) {
-      int row_index = row * opts.ncols;
-      for (int col = 0; col < opts.ncols; col++) {
-        int index = row_index + col;
+    for (size_t row = row_size - 1; row < opts.nrows - 1; row += row_size) {
+      size_t row_index = row * opts.ncols;
+      for (size_t col = 0; col < opts.ncols; col++) {
+        size_t index = row_index + col;
         if (states.sources[index] > 0) heap.emplace(Cell{ col, row, index, states.costs[index] });
         index += opts.ncols;
         if (states.sources[index] > 0) heap.emplace(Cell{ col, row + 1, index, states.costs[index] });
       }
     }
 
-    for (int row = 0; row < opts.nrows; row++) {
-      int row_index = row * opts.ncols;
-      for (int col = col_size - 1; col < opts.ncols - 1; col += col_size) {
-        int index = row_index + col;
+    for (size_t row = 0; row < opts.nrows; row++) {
+      size_t row_index = row * opts.ncols;
+      for (size_t col = col_size - 1; col < opts.ncols - 1; col += col_size) {
+        size_t index = row_index + col;
         if (states.sources[index] > 0) heap.emplace(Cell{ col, row, index, states.costs[index] });
         index++;
         if (states.sources[index] > 0) heap.emplace(Cell{ col + 1, row, index, states.costs[index] });
@@ -311,18 +309,18 @@ States accost(std::vector<float>& data, vector<Point>& points, Options& opts) {
     }
 
     if (opts.rollX) {
-      for (int col = 0; col < opts.ncols; col += opts.ncols - 1) {
-        for (int row = 0; row < opts.nrows; row++) {
-          int index = row * opts.ncols + col;
+      for (size_t col = 0; col < opts.ncols; col += opts.ncols - 1) {
+        for (size_t row = 0; row < opts.nrows; row++) {
+          size_t index = row * opts.ncols + col;
           if (states.sources[index] > 0) heap.emplace(Cell{ col, row, index, states.costs[index] });
         }
       }
     }
 
     if (opts.rollY) {
-      for (int col = 0; col < opts.ncols; col++) {
-        for (int row = 0; row < opts.nrows; row += opts.nrows - 1) {
-          int index = row * opts.ncols + col;
+      for (size_t col = 0; col < opts.ncols; col++) {
+        for (size_t row = 0; row < opts.nrows; row += opts.nrows - 1) {
+          size_t index = row * opts.ncols + col;
           if (states.sources[index] > 0) heap.emplace(Cell{ col, row, index, states.costs[index] });
         }
       }
@@ -356,8 +354,8 @@ vector<string> split(string s, string delimiter) {
 
 void writeRaster(GDALDataset* poDataset, GDALDataset* srcDataset, options opts)
 {
-  const int ncols = poDataset->GetRasterXSize();
-  const int nrows = poDataset->GetRasterYSize();
+  const size_t ncols = poDataset->GetRasterXSize();
+  const size_t nrows = poDataset->GetRasterYSize();
   // const int nbands = poDataset->GetRasterCount();
 
   OGRSpatialReference osr(poDataset->GetProjectionRef());
@@ -382,9 +380,9 @@ void writeRaster(GDALDataset* poDataset, GDALDataset* srcDataset, options opts)
 
   float* pafScanline = (float*)CPLMalloc(sizeof(float) * ncols);
 
-  for (int i = 0; i < nrows; i++) {
+  for (size_t i = 0; i < nrows; i++) {
     poBand->RasterIO(GF_Read, 0, i, ncols, 1, pafScanline, ncols, 1, GDT_Float32, 0, 0);
-    for (int j = 0; j < ncols; j++) {
+    for (size_t j = 0; j < ncols; j++) {
       if (pafScanline[j] == nodataval) {
         indata[i * ncols + j] = -9999.0;
       }
@@ -403,10 +401,10 @@ void writeRaster(GDALDataset* poDataset, GDALDataset* srcDataset, options opts)
   vector<Point> points;
   float* pntsScanline = (float*)CPLMalloc(sizeof(float) * ncols );
 
-  int count = 1;
-  for (int i = 0; i < nrows; i++) {
+  size_t count = 1;
+  for (size_t i = 0; i < nrows; i++) {
     srcBand->RasterIO(GF_Read, 0, i, ncols, 1, pntsScanline, ncols, 1, GDT_Float32, 0, 0);
-    for (int j = 0; j < ncols; j++) {
+    for (size_t j = 0; j < ncols; j++) {
       if (pntsScanline[j] != nodataval) {
         points.push_back(Point(int(pntsScanline[j]), j, i));
         points.resize(count);
@@ -469,9 +467,9 @@ void writeRaster(GDALDataset* poDataset, GDALDataset* srcDataset, options opts)
   float* rowBuff1 = (float*)CPLMalloc(sizeof(float) * ncols);
   int* rowBuff2 = (int*)CPLMalloc(sizeof(int) * ncols);
 
-  for (int i = 0; i < nrows; i++) {
-    for (int j = 0; j < ncols; j++) {
-      int index = i * ncols + j;
+  for (size_t i = 0; i < nrows; i++) {
+    for (size_t j = 0; j < ncols; j++) {
+      size_t index = i * ncols + j;
       rowBuff1[j] = states.costs[index] == -1 ? -9999.0 : states.costs[index];
       rowBuff2[j] = states.costs[index] == -1 ? -9999 : states.sources[index];
     }

@@ -1,0 +1,66 @@
+# Builds the package and runs R CMD check, including the testthat suite, on every push to main
+# and on pull requests.
+#
+# Temporary relaxations (tighten them as the items in the improvement list are fixed):
+#   --no-examples       The Rd examples are broken (they need raster and refer to files that do not exist).
+#                       Remove it once the Rd files are fixed.
+#   error-on: "error"   Existing WARNINGs (undeclared raster import, Rd/code mismatches, compiler
+#                       warnings) would otherwise fail every run. Change to "warning" once they are fixed.
+name: R-CMD-check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  R-CMD-check:
+    runs-on: ${{ matrix.config.os }}
+    name: ${{ matrix.config.os }} (R ${{ matrix.config.r }})
+
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+          - {os: windows-latest, r: 'release'}
+          - {os: ubuntu-latest,  r: 'release'}
+          - {os: ubuntu-latest,  r: 'oldrel-1'}
+          - {os: macos-latest,   r: 'release'}
+
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      R_KEEP_PKG_SOURCE: yes
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install GDAL, PROJ and GEOS (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgdal-dev libproj-dev libgeos-dev libsqlite3-dev
+
+      - name: Install GDAL, PROJ and GEOS (macOS)
+        if: runner.os == 'macOS'
+        run: brew install gdal proj geos pkg-config
+
+      # On Windows, setup-r installs Rtools, which ships static GDAL/PROJ/GEOS used by src/Makevars.ucrt.
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: ${{ matrix.config.r }}
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::rcmdcheck
+          needs: check
+
+      - uses: r-lib/actions/check-r-package@v2
+        with:
+          args: 'c("--no-manual", "--no-examples")'
+          error-on: '"error"'

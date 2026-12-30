@@ -1,11 +1,6 @@
-# Builds the package and runs R CMD check, including the testthat suite, on every push to main
-# and on pull requests.
-#
-# Temporary relaxations (tighten them as the items in the improvement list are fixed):
-#   --no-examples       The Rd examples are broken (they need raster and refer to files that do not exist).
-#                       Remove it once the Rd files are fixed.
-#   error-on: "error"   Existing WARNINGs (undeclared raster import, Rd/code mismatches, compiler
-#                       warnings) would otherwise fail every run. Change to "warning" once they are fixed.
+# Builds the package and runs R CMD check, including the examples and the testthat suite, on every
+# push to main and on pull requests. WARNINGs fail the run; NOTEs do not.
+#   --no-manual   Building the PDF manual needs LaTeX, which the runners do not have.
 name: R-CMD-check
 
 on:
@@ -62,5 +57,5 @@ jobs:
 
       - uses: r-lib/actions/check-r-package@v2
         with:
-          args: 'c("--no-manual", "--no-examples")'
-          error-on: '"error"'
+          args: 'c("--no-manual")'
+          error-on: '"warning"'

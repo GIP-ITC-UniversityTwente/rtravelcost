@@ -1,5 +1,20 @@
+# Text files use LF line endings in the repository and in the working tree, on every platform, so
+# that diffs show only real changes. Git detects binary files; the common ones are also listed below.
+* text=auto eol=lf
+
 # Unix build scripts must keep LF line endings
 configure text eol=lf
 cleanup text eol=lf
 configure.ac text eol=lf
 src/Makevars.in text eol=lf
+
+# Binary data
+*.tif binary
+*.tiff binary
+*.shp binary
+*.shx binary
+*.dbf binary
+*.png binary
+*.pdf binary
+*.rds binary
+*.RData binary

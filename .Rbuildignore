@@ -8,3 +8,6 @@
 ^docs$
 ^examples$
 ^tests/cpp$
+^inst/gdal$
+^inst/proj$
+^\.vscode$

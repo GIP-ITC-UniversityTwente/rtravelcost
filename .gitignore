@@ -7,7 +7,6 @@ src/*.so
 src/*.dll
 src-i386/*.dll
 src-x64/*.dll
-windows/
 inst/*
 
 .vscode/

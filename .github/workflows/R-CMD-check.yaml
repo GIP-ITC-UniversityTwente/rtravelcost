@@ -40,6 +40,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libgdal-dev libproj-dev libgeos-dev libsqlite3-dev
 
+      - name: Test the C++ core on its own, without R or GDAL (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          g++ -std=c++17 -O2 -pthread -Wall -Wextra -Werror -Isrc tests/cpp/test_accost.cpp src/accost.cpp -o test_accost
+          ./test_accost
+
       - name: Install GDAL, PROJ and GEOS (macOS)
         if: runner.os == 'macOS'
         run: brew install gdal proj geos pkg-config

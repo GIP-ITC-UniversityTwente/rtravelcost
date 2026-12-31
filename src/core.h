@@ -1,9 +1,6 @@
 #pragma once
-#define _USE_MATH_DEFINES
-#define _CRT_SECURE_NO_WARNINGS
-#include <cmath>
-#include<iostream>
-#include<vector>
+// GDAL file input and output, and helpers for GDAL datasets and errors. Used by the R entry points.
+#include <vector>
 #include <Rcpp.h>
 #include "objects.h"
 
@@ -14,14 +11,6 @@
 #include <cpl_error.h>
 #include <memory>
 #include <string>
-
-using namespace std;
-using namespace Rcpp;
-
-States accost(std::vector<float>& data, std::vector<Point>& points, Options& opts);
-
-// Converts a target value to a zone id; raises an R error unless it is a whole number in the Int32 range.
-int32_t toTargetId(double value);
 
 // Closes a GDAL dataset when it goes out of scope, including when Rcpp::stop unwinds the stack.
 struct GDALDatasetCloser {

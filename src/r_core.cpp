@@ -27,34 +27,16 @@ void setGdalDataPaths(std::string gdalData, std::string projData) {
   }
 }
 
-
-// [[Rcpp::export]]
-NumericMatrix doPixFromCell(unsigned ncols, NumericVector cell) {
-  size_t len = cell.size();
-  NumericMatrix result(len, 2);
-  for (size_t i = 0; i < len; i++) {
-    int c = cell[i] - 1;
-    int row = floor(c / ncols);
-    int col = c - row * ncols;
-    result(i,0) = row;
-    result(i,1) = col;
-  }
-  return result;
-}
-
 std::vector<Point> doGetPoints(unsigned ncols, NumericVector vals) {
   size_t len = vals.size();
   vector<Point> points;
-  int count = 0;
   for (size_t i = 0; i < len; i++) {
     if(!NumericVector::is_na(vals[i])){
       size_t row = i / ncols;
       size_t col = i - row * ncols;
       points.push_back(Point(toTargetId(vals[i]), col, row));
-      count++;
     }
   }
-  points.resize(count);
   return points;
 }
 
@@ -71,20 +53,6 @@ std::vector<float> replaceNA(NumericVector vals, float toVal) {
   }
   return result;
 }
-
-IntegerVector getNoDataCells(
-  NumericVector vals, float nodataVal
-) {
-  size_t len = vals.size();
-  IntegerVector result;
-  for (size_t i = 0; i < len; i++) {
-    if(NumericVector::is_na(vals[i])){
-      result.push_back(i);
-    }
-  }
-  return result;
-}
-
 
 // Returns a list of two vectors, cost (double) and target (integer), with NA where a cell is a
 // barrier or cannot reach a target.
@@ -198,9 +166,9 @@ void do_Accosts(
       Rcpp::stop("Cannot allocate the in-memory raster for rasterizing the targets.%s", gdalErrorDetail());
     }
     double adfGeoTransform[6];
-    if (frictionDs->GetGeoTransform(adfGeoTransform) == CE_None) {
+    if (frictionDs->GetGeoTransform(adfGeoTransform) == CE_None) {  // otherwise keep GDAL's default
+      rasterizeDs->SetGeoTransform(adfGeoTransform);
     }
-    rasterizeDs->SetGeoTransform(adfGeoTransform);
     rasterizeDs->SetProjection(frictionDs->GetProjectionRef());
     rasterizeDs->GetRasterBand(1)->SetNoDataValue(-9999.0);
     rasterizeDs->GetRasterBand(1)->Fill(-9999.0);

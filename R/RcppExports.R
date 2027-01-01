@@ -5,10 +5,6 @@ setGdalDataPaths <- function(gdalData, projData) {
     invisible(.Call(`_rtravelcost_setGdalDataPaths`, gdalData, projData))
 }
 
-doPixFromCell <- function(ncols, cell) {
-    .Call(`_rtravelcost_doPixFromCell`, ncols, cell)
-}
-
 doAccost <- function(x, y, nrows, ncols, nblocks, directions, xres, yres, xmin, ymax, nodataval, isLatLon, wrapX, wrapY) {
     .Call(`_rtravelcost_doAccost`, x, y, nrows, ncols, nblocks, directions, xres, yres, xmin, ymax, nodataval, isLatLon, wrapX, wrapY)
 }

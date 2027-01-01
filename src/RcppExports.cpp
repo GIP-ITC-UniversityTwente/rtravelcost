@@ -21,18 +21,6 @@ BEGIN_RCPP
     return R_NilValue;
 END_RCPP
 }
-// doPixFromCell
-NumericMatrix doPixFromCell(unsigned ncols, NumericVector cell);
-RcppExport SEXP _rtravelcost_doPixFromCell(SEXP ncolsSEXP, SEXP cellSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< unsigned >::type ncols(ncolsSEXP);
-    Rcpp::traits::input_parameter< NumericVector >::type cell(cellSEXP);
-    rcpp_result_gen = Rcpp::wrap(doPixFromCell(ncols, cell));
-    return rcpp_result_gen;
-END_RCPP
-}
 // doAccost
 List doAccost(NumericVector x, NumericVector y, size_t nrows, size_t ncols, size_t nblocks, size_t directions, double xres, double yres, double xmin, double ymax, float nodataval, bool isLatLon, bool wrapX, bool wrapY);
 RcppExport SEXP _rtravelcost_doAccost(SEXP xSEXP, SEXP ySEXP, SEXP nrowsSEXP, SEXP ncolsSEXP, SEXP nblocksSEXP, SEXP directionsSEXP, SEXP xresSEXP, SEXP yresSEXP, SEXP xminSEXP, SEXP ymaxSEXP, SEXP nodatavalSEXP, SEXP isLatLonSEXP, SEXP wrapXSEXP, SEXP wrapYSEXP) {
@@ -79,7 +67,6 @@ END_RCPP
 
 static const R_CallMethodDef CallEntries[] = {
     {"_rtravelcost_setGdalDataPaths", (DL_FUNC) &_rtravelcost_setGdalDataPaths, 2},
-    {"_rtravelcost_doPixFromCell", (DL_FUNC) &_rtravelcost_doPixFromCell, 2},
     {"_rtravelcost_doAccost", (DL_FUNC) &_rtravelcost_doAccost, 14},
     {"_rtravelcost_do_Accosts", (DL_FUNC) &_rtravelcost_do_Accosts, 10},
     {NULL, NULL, 0}

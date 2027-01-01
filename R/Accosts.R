@@ -259,9 +259,7 @@ setMethod("accosts",
 
   nodataval <- -9999.0
 
-  # Call the c++ accost function
-  # The result is a matrix of travel cost and catchments values
-
+  # list(cost, target), with NA for barriers and unreachable cells
   result <- doAccost(getValues(x), getValues(y), nrows, ncols, nblocks, directions, xres(x), -yres(x), xmin(x), ymax(x), nodataval, isLonLat(x), as.logical(rollX), as.logical(rollY))
 
   # Create a rasterstack

@@ -36,7 +36,6 @@ void writeRaster(GDALDataset* poDataset, DatasetPtr srcDataset, options opts)
 
   const size_t ncols = poDataset->GetRasterXSize();
   const size_t nrows = poDataset->GetRasterYSize();
-  // const int nbands = poDataset->GetRasterCount();
 
   OGRSpatialReference osr(poDataset->GetProjectionRef());
   bool isLatLon = osr.IsGeographic();
@@ -44,7 +43,7 @@ void writeRaster(GDALDataset* poDataset, DatasetPtr srcDataset, options opts)
   double xres = 1, yres = 1, xmin = 0, ymax = 0;
   float nodataval = -9999.0f;
 
-  double adfGeoTransform[6];
+  double adfGeoTransform[6] = { 0, 1, 0, 0, 0, 1 };  // GDAL's default, also written to the outputs
   if (poDataset->GetGeoTransform(adfGeoTransform) == CE_None)
   {
     xmin = adfGeoTransform[0];
@@ -107,7 +106,6 @@ void writeRaster(GDALDataset* poDataset, DatasetPtr srcDataset, options opts)
   // Read ids as Float64: Float32 is exact only up to 2^24
   std::vector<double> pntsScanline(ncols);  // freed automatically, also when an invalid id raises an error
 
-  size_t count = 1;
   for (size_t i = 0; i < nrows; i++) {
     if (srcBand->RasterIO(GF_Read, 0, i, ncols, 1, pntsScanline.data(), ncols, 1, GDT_Float64, 0, 0) != CE_None) {
       Rcpp::stop("Reading row %d of the target raster failed.%s", (int)i, gdalErrorDetail());
@@ -120,8 +118,6 @@ void writeRaster(GDALDataset* poDataset, DatasetPtr srcDataset, options opts)
           Rcpp::stop("Target id -9999 cannot be used: it marks nodata in the zone output.");
         }
         points.push_back(Point(id, j, i));
-        points.resize(count);
-        count++;
       }
     }
   }

@@ -1,8 +1,8 @@
 Package: rtravelcost
 Type: Package
 Title: Accumulated Travel Cost and Catchments over Friction Rasters
-Version: 0.1.2
-Date: 2026-01-20
+Version: 0.2.0
+Date: 2027-01-01
 Depends: R (>= 3.5.0)
 LinkingTo: Rcpp
 Imports: Rcpp (>= 1.0-10), methods, raster, terra (>= 1.7-0)

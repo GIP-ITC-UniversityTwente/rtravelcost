@@ -43,8 +43,9 @@ jobs:
       - name: Test the C++ core on its own, without R or GDAL (Linux)
         if: runner.os == 'Linux'
         run: |
-          g++ -std=c++17 -O2 -pthread -Wall -Wextra -Werror -Isrc tests/cpp/test_accost.cpp src/accost.cpp -o test_accost
-          ./test_accost
+          # Build outside the package tree: R CMD check rejects executables in the source package
+          g++ -std=c++17 -O2 -pthread -Wall -Wextra -Werror -Isrc tests/cpp/test_accost.cpp src/accost.cpp -o "$RUNNER_TEMP/test_accost"
+          "$RUNNER_TEMP/test_accost"
 
       - name: Install GDAL, PROJ and GEOS (macOS)
         if: runner.os == 'macOS'

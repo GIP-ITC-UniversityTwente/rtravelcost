@@ -11,3 +11,4 @@
 ^inst/gdal$
 ^inst/proj$
 ^\.vscode$
+^test_accost$
